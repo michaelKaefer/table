@@ -54,14 +54,9 @@ An extensible component for rendering tables.
 
 ### Installation
 
-In Symfony apps install [table-bundle](https://github.com/michaelKaefer/table-bundle), which registers the factories, the column types, the type guesser, the
-Twig extension and the templates, and autoconfigures your own types, extensions and guessers:
-
-    composer require michaelkaefer/table-bundle
-
-Without Symfony install only the component (see [Usage without Symfony](#usage-without-symfony)):
-
     composer require michaelkaefer/table
+
+The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a seperate bundle (see [Symfony bundle](#symfony-bundle)).
 
 ### Backward compatibility promise
 
