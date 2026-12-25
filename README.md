@@ -10,13 +10,13 @@ An extensible component for rendering tables.
   - [Installation](#installation)
   - [Backward compatibility promise](#backward-compatibility-promise)
   - [Quick start](#quick-start)
-- [Defining tables](#defining-tables)
+- [Tables](#tables)
   - [Attributes](#attributes)
   - [Table types](#table-types)
-  - [The iterable](#the-iterable)
   - [Options](#options)
   - [Row attributes](#row-attributes)
   - [Empty tables](#empty-tables)
+- [The iterable](#the-iterable)
 - [Column types](#column-types)
   - [Booleans](#booleans)
   - [Collections](#collections)
@@ -90,18 +90,31 @@ final class Book
 }
 ```
 
-The column types are guessed from the property types (see [Type guessing](#type-guessing)), but can also be set
-explicitly, for example `#[TableColumn(DateTimeType::class)]`. Available column types are:
-- [BooleanType](src/ColumnType/BooleanType.php)
-- [CollectionType](src/ColumnType/CollectionType.php) - Allows to combine multiple separate values in one column, for example multiple categories of a book
-- [ColumnType](src/ColumnType/ColumnType.php) - The base of all other types
-- [DateTimeType](src/ColumnType/DateTimeType.php)
-- [EnumType](src/ColumnType/EnumType.php)
-- [NumberType](src/ColumnType/NumberType.php)
-- [TableType](src/ColumnType/TableType.php) - Allows to render another table in a column
-- [TextType](src/ColumnType/TextType.php)
+Or alternatively create a `TableType`:
 
-Then create a `TableView` object and pass it to Twig:
+```php
+namespace App\Table\TableType;
+
+use MichaelKaefer\Table\AbstractTableType;
+use MichaelKaefer\Table\ColumnType\CollectionType;
+use MichaelKaefer\Table\ColumnType\TextType;
+use MichaelKaefer\Table\TableBuilder;
+
+final class BookTableType extends AbstractTableType
+{
+    public function buildTable(TableBuilder $builder, array $options): void
+    {
+        $builder
+            ->add('id')
+            ->add('title')
+            ->add('categories');
+    }
+}
+```
+
+The column types are guessed from the property types, details can be found in the [type guessing section](#type-guessing). For a full list of all column types see the [column types section](#column-types). 
+
+To render a table create a `TableView` object and pass it to Twig:
 
 ```php
 namespace App\Controller;
@@ -160,20 +173,19 @@ The result will be:
 </table>
 ```
 
-## Defining tables
+## Tables
 
 ### Attributes
 
 `#[AsTableType]` turns a class into a table type named after the class. Its arguments are:
 
-- `options` - the default options of the table, e.g. `#[AsTableType(['empty_message' => 'No books found.'])]`
-- `columns` - additional `#[TableColumn]` columns that are not a property of the class; they need a `name`
+- `options` - the default options of the table
+- `columns` - additional `#[TableColumn]` columns that are not a property of the class
 
 `#[TableColumn]` adds a column for a property. Its arguments are:
 
-- `type` - the column type, guessed if omitted (see [Type guessing](#type-guessing))
-- `options` - the options of the column, see [Options](#options); `property_path` is set to the property and
-  cannot be changed
+- `type` - the column type is guessed if omitted
+- `options` - see [options](#options); note that for the `TableColumn` attribute the `property_path` is set to the property name and cannot be changed
 - `name` - the name of the column, defaults to the name of the property
 
 ```php
@@ -218,43 +230,6 @@ And use it:
 
 ```php
 $this->tableFactory->create(BookTableType::class);
-```
-
-### The iterable
-
-The iterable can be passed to `TableViewFactory` in different shapes:
-
-```php
-// An iterable created by Doctrine
-$iterable = $this->entityManager->getRepository(Book::class)
-    ->createQueryBuilder('book')
-    ->getQuery()
-    ->toIterable();
-$this->tableViewFactory->create($tableConfig, $iterable);
-
-// An array of objects
-$iterable = [
-    new Book(1, 'Foo'),
-    new Book(2, 'Bar'),
-];
-$this->tableViewFactory->create($tableConfig, $iterable);
-
-// An array of arrays
-$iterable = [
-    ['id' => 1, 'name' => 'Foo'],
-    ['id' => 2, 'name' => 'Bar'],
-];
-$this->tableViewFactory->create($tableConfig, $iterable);
-```
-
-Values are read with the [PropertyAccess component](https://symfony.com/doc/current/components/property_access.html),
-which uses a different syntax for array keys: `[name]` instead of `name`. For arrays the columns therefore need
-an explicit `property_path`:
-
-```php
-$builder
-    ->add('id', TextType::class, ['property_path' => '[id]'])
-    ->add('name', TextType::class, ['property_path' => '[name]']);
 ```
 
 ### Options
@@ -348,7 +323,54 @@ option. The number of columns is available as `columns`:
 {%- endblock empty_table -%}
 ```
 
+## The iterable
+
+The iterable can be passed to `TableViewFactory` in different shapes:
+
+```php
+// An iterable created by Doctrine
+$iterable = $this->entityManager->getRepository(Book::class)
+    ->createQueryBuilder('book')
+    ->getQuery()
+    ->toIterable();
+$this->tableViewFactory->create($tableConfig, $iterable);
+
+// An array of objects
+$iterable = [
+    new Book(1, 'Foo'),
+    new Book(2, 'Bar'),
+];
+$this->tableViewFactory->create($tableConfig, $iterable);
+
+// An array of arrays
+$iterable = [
+    ['id' => 1, 'name' => 'Foo'],
+    ['id' => 2, 'name' => 'Bar'],
+];
+$this->tableViewFactory->create($tableConfig, $iterable);
+```
+
+Values are read with the [PropertyAccess component](https://symfony.com/doc/current/components/property_access.html),
+which uses a different syntax for array keys: `[name]` instead of `name`. For arrays the columns therefore need
+an explicit `property_path`:
+
+```php
+$builder
+    ->add('id', TextType::class, ['property_path' => '[id]'])
+    ->add('name', TextType::class, ['property_path' => '[name]']);
+```
+
 ## Column types
+
+Available column types are:
+- [BooleanType](src/ColumnType/BooleanType.php)
+- [CollectionType](src/ColumnType/CollectionType.php) - Allows to combine multiple separate values in one column, for example multiple categories of a book
+- [ColumnType](src/ColumnType/ColumnType.php) - The base of all other types
+- [DateTimeType](src/ColumnType/DateTimeType.php)
+- [EnumType](src/ColumnType/EnumType.php)
+- [NumberType](src/ColumnType/NumberType.php)
+- [TableType](src/ColumnType/TableType.php) - Allows to render another table in a column
+- [TextType](src/ColumnType/TextType.php)
 
 ### Booleans
 
