@@ -2,6 +2,8 @@
 
 An extensible component for rendering tables.
 
+The package provides neither sorting, filtering nor pagination. You can handle them in your application or use third-party packages.
+
 [![Build Status](https://github.com/michaelKaefer/table/actions/workflows/build.yaml/badge.svg)](https://github.com/michaelKaefer/table/actions/workflows/build.yaml)
 
 ## Contents
@@ -41,12 +43,10 @@ An extensible component for rendering tables.
   - [Type guessing](#type-guessing)
   - [The `data_class` option](#the-data_class-option)
 - [Integration](#integration)
-  - [Translating labels and values](#translating-labels-and-values)
-  - [Sorting, filtering and pagination](#sorting-filtering-and-pagination)
-  - [Exceptions](#exceptions)
-  - [Testing your types](#testing-your-types)
+  - [Translations](#translations)
+  - [Testing](#testing)
   - [Symfony bundle](#symfony-bundle)
-- [Usage without Symfony](#usage-without-symfony)
+  - [Usage without Symfony](#usage-without-symfony)
 - [Development](#development)
   - [Running the tests](#running-the-tests)
 
@@ -377,7 +377,7 @@ Available column types are:
 `BooleanType` renders `1` and `0` by default. Use the `true_value` and `false_value` options to render other
 strings, e.g. for all boolean columns of your app with a column type extension (see
 [Extending column types](#extending-column-types)) and translated (see
-[Translating labels and values](#translating-labels-and-values)):
+[Translations](#translations)):
 
 ```php
 $resolver->setDefaults(['true_value' => t('yes'), 'false_value' => t('no')]);
@@ -425,7 +425,7 @@ To format all dates of your app locale aware, set these options as defaults with
 ### Enums
 
 `EnumType` renders the name of an enum case by default. Enums implementing `TranslatableInterface` are translated
-instead (see [Translating labels and values](#translating-labels-and-values)), which is usually the best way to
+instead (see [translations](#translations)), which is usually the best way to
 label them, as the label is then defined once for all tables:
 
 ```php
@@ -670,7 +670,7 @@ $builder->add('title', TextType::class, ['sort' => 'title']);
 ```
 
 The sort key is an option instead of the label, as labels can be translated. Sorting the data itself is up to
-your app, as the component only gets an iterable (see [Sorting, filtering and pagination](#sorting-filtering-and-pagination)).
+your app, as the package only gets an iterable.
 
 ### Rendering Markdown
 
@@ -1052,7 +1052,7 @@ final class ClassLabelExtension extends AbstractColumnTypeExtension
 
 ## Integration
 
-### Translating labels and values
+### Translations
 
 Labels, values and the `empty_message` implementing `TranslatableInterface` (e.g. `TranslatableMessage` or `t()`)
 are translated when the `TableView` is created, so every renderer and theme gets a string. Values are translated
@@ -1074,55 +1074,13 @@ $builder = Tables::createTableFactoryBuilder()->setTranslator($translator);
 
 Plain strings are not translated.
 
-### Sorting, filtering and pagination
+### Testing
 
-The component renders the rows of the iterable in the given order and does not sort, filter or paginate them.
-This is left to your app, which usually does it more efficiently in the database query anyway. Pass the result
-of the query, or a paginator that is iterable (for example from Pagerfanta or KnpPaginatorBundle), to
-`TableViewFactory`:
-
-```php
-public function __invoke(Request $request): Response
-{
-    // Only allow known columns, the value is used in the query
-    $sort = \in_array($request->query->get('sort'), ['id', 'title'], true) ? $request->query->get('sort') : 'id';
-    $page = \max(1, $request->query->getInt('page', 1));
-
-    $queryBuilder = $this->entityManager->getRepository(Book::class)
-        ->createQueryBuilder('book')
-        ->orderBy('book.'.$sort)
-        ->setFirstResult(($page - 1) * 20)
-        ->setMaxResults(20);
-
-    if ($request->query->has('title')) {
-        $queryBuilder->andWhere('book.title LIKE :title')->setParameter('title', '%'.$request->query->get('title').'%');
-    }
-
-    $tableView = $this->tableViewFactory->create($this->tableFactory->create(Book::class), $queryBuilder->getQuery()->toIterable());
-
-    return $this->render('books.html.twig', ['table' => $tableView, 'page' => $page]);
-}
-```
-
-The controls belong to the page, not to the table: render a filter form and pagination links around
-`{{ table(table) }}`. Controls inside the table, such as sort links in the head cells, are added with a column
-type extension and a custom theme, see [Head and foot cells](#head-and-foot-cells).
-
-### Exceptions
-
-All exceptions thrown by this package implement `MichaelKaefer\Table\Exception\ExceptionInterface`. Errors while
-building a cell (including errors of your own column types, transformers and getters) are wrapped in a
-`CellException` that names the column and the row. The original error is available via `getPrevious()`.
-Invalid options throw the exceptions of the OptionsResolver component.
-
-### Testing your types
-
-The component provides two PHPUnit test cases for your own types and extensions. Both create the factories
+The component provides two test cases for your own types and extensions. Both create the factories
 without a container; register the types with dependencies, the extensions and the translator by overriding
 `getTableTypes()`, `getTableTypeExtensions()`, `getColumnTypes()`, `getColumnTypeExtensions()` and `getTranslator()`.
 
-`ColumnTypeTestCase` creates single cells. Errors of the column type are thrown directly, not wrapped in a
-`CellException`:
+`ColumnTypeTestCase` creates single cells:
 
 ```php
 use MichaelKaefer\Table\Test\ColumnTypeTestCase;
@@ -1214,7 +1172,7 @@ michael_kaefer_table:
         - 'table/my_theme.html.twig'
 ```
 
-## Usage without Symfony
+### Usage without Symfony
 
 Without the bundle, create the factories with `Tables` (similar to `Forms` in Symfony Forms). Types without
 constructor arguments are instantiated automatically, so only types with dependencies, extensions and named
