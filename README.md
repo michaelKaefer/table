@@ -16,10 +16,12 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [Attributes](#attributes)
   - [Table types](#table-types)
   - [Options](#options)
+  - [The `data_class` option](#the-data_class-option)
   - [Row attributes](#row-attributes)
   - [Empty tables](#empty-tables)
 - [The iterable](#the-iterable)
 - [Column types](#column-types)
+  - [Type guessing](#type-guessing)
   - [Booleans](#booleans)
   - [Collections](#collections)
   - [Formatting dates](#formatting-dates)
@@ -39,8 +41,7 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [Extending column types](#extending-column-types)
   - [Extending table types](#extending-table-types)
   - [Inheritance](#inheritance)
-  - [Type guessing](#type-guessing)
-  - [The `data_class` option](#the-data_class-option)
+  - [Creating a custom type guesser](#creating-a-custom-type-guesser)
 - [Integration](#integration)
   - [Translations](#translations)
   - [Testing](#testing)
@@ -277,6 +278,49 @@ need the whole row, e.g. a link to it, but also means that a typo in a column na
 
 The column type options are documented in [Column types](#column-types).
 
+### The `data_class` option
+
+Tables and columns have a `data_class` option holding the class of the rows. The `data_class` of the table is
+used for [Type guessing](#type-guessing):
+
+```php
+$this->tableFactory->create(BookTableType::class, ['data_class' => Book::class]);
+```
+
+Tables defined with `#[AsTableType]` set it to their class, for both the table and its columns. Extensions can use
+the `data_class` of the columns, for example to translate the labels of all columns without an explicit `label`
+with the key `{class}.{column}`, e.g. `book.title`:
+
+```php
+use MichaelKaefer\Table\AbstractColumnTypeExtension;
+use MichaelKaefer\Table\CellView;
+use MichaelKaefer\Table\ColumnType\ColumnType;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+final class ClassLabelExtension extends AbstractColumnTypeExtension
+{
+    public function __construct(private readonly TranslatorInterface $translator)
+    {
+    }
+
+    public function getExtendedTypes(): iterable
+    {
+        yield ColumnType::class;
+    }
+
+    public function buildHeadView(CellView $view, array $options): void
+    {
+        if (null !== $options['label'] || null === $options['data_class']) {
+            return;
+        }
+
+        // Without a "label" option the value of a head cell is the name of the column
+        $class = \strtolower((new \ReflectionClass($options['data_class']))->getShortName());
+        $view->vars['value'] = $this->translator->trans($class.'.'.$view->vars['value'], domain: 'tables');
+    }
+}
+```
+
 ### Row attributes
 
 The `row_attr` option sets the HTML attributes of the body rows. It is either an array, used for all rows, or a
@@ -364,6 +408,41 @@ Available column types are:
 - `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
 - `TableType` - a table in a column, see [Nested tables](#nested-tables)
 - `TextType` - values rendered unchanged, e.g. strings and ints
+
+### Type guessing
+
+The type of a column can be omitted. It is then guessed from the property of the
+`data_class` table option. Options of the guess are merged with the given options, the given ones win:
+
+```php
+$builder = $this->tableFactory->createBuilder(TableType::class, ['data_class' => Book::class])
+    ->add('id')
+    ->add('published') // BooleanType
+    ->add('created', null, [ // DateTimeType, guessed from the property "createdAt"
+        'property_path' => 'createdAt',
+        'format' => 'd.m.Y',
+    ])
+    ->add('authorName', null, ['property_path' => 'author.name']); // TextType, paths are not guessed
+```
+
+The property is the `property_path` option if it is a simple property name, otherwise the name of the column.
+If nothing can be guessed, there is no `data_class` or the `getter` option is used, the type is `TextType`.
+
+The [PropertyTypeGuesser](src/Guesser/PropertyTypeGuesser.php) is registered by default. It guesses from the
+native PHP type of the property:
+
+| Property type                                      | Column type      |
+|----------------------------------------------------|------------------|
+| `bool`                                             | `BooleanType`    |
+| `\DateTimeInterface`                               | `DateTimeType`   |
+| enums                                              | `EnumType`       |
+| `array`, `iterable`, `\Traversable` (`Collection`) | `CollectionType` |
+| `int`, `float`, `string`                           | `TextType`       |
+
+Nullable types are guessed like their non-nullable type, cells with null data are rendered with the
+`empty_value` option.
+
+To guess other types, see [Creating a custom type guesser](#creating-a-custom-type-guesser).
 
 ### Booleans
 
@@ -920,41 +999,10 @@ final class MoneyType extends AbstractColumnType
 }
 ```
 
-### Type guessing
+### Creating a custom type guesser
 
-The type of a column can be omitted. It is then guessed from the property of the
-`data_class` table option. Options of the guess are merged with the given options, the given ones win:
-
-```php
-$builder = $this->tableFactory->createBuilder(TableType::class, ['data_class' => Book::class])
-    ->add('id')
-    ->add('published') // BooleanType
-    ->add('created', null, [ // DateTimeType, guessed from the property "createdAt"
-        'property_path' => 'createdAt',
-        'format' => 'd.m.Y',
-    ])
-    ->add('authorName', null, ['property_path' => 'author.name']); // TextType, paths are not guessed
-```
-
-The property is the `property_path` option if it is a simple property name, otherwise the name of the column.
-If nothing can be guessed, there is no `data_class` or the `getter` option is used, the type is `TextType`.
-
-The [PropertyTypeGuesser](src/Guesser/PropertyTypeGuesser.php) is registered by default. It guesses from the
-native PHP type of the property:
-
-| Property type                                      | Column type      |
-|----------------------------------------------------|------------------|
-| `bool`                                             | `BooleanType`    |
-| `\DateTimeInterface`                               | `DateTimeType`   |
-| enums                                              | `EnumType`       |
-| `array`, `iterable`, `\Traversable` (`Collection`) | `CollectionType` |
-| `int`, `float`, `string`                           | `TextType`       |
-
-Nullable types are guessed like their non-nullable type, cells with null data are rendered with the
-`empty_value` option.
-
-To add your own guesser implement `ColumnTypeGuesserInterface`. If several guessers return a guess, the one with
-the highest confidence wins:
+To add your own guesser for the [type guessing](#type-guessing) implement `ColumnTypeGuesserInterface`. If several
+guessers return a guess, the one with the highest confidence wins:
 
 ```php
 use MichaelKaefer\Table\ColumnType\DateTimeType;
@@ -977,49 +1025,6 @@ final class BirthdayTypeGuesser implements ColumnTypeGuesserInterface
 
 With the bundle guessers are registered by autoconfiguration (tag `table.column_type_guesser`), without it with
 `Tables::createTableFactoryBuilder()->addColumnTypeGuesser(new BirthdayTypeGuesser())`.
-
-### The `data_class` option
-
-Tables and columns have a `data_class` option holding the class of the rows. The `data_class` of the table is
-used for [Type guessing](#type-guessing):
-
-```php
-$this->tableFactory->create(BookTableType::class, ['data_class' => Book::class]);
-```
-
-Tables defined with `#[AsTableType]` set it to their class, for both the table and its columns. Extensions can use
-the `data_class` of the columns, for example to translate the labels of all columns without an explicit `label`
-with the key `{class}.{column}`, e.g. `book.title`:
-
-```php
-use MichaelKaefer\Table\AbstractColumnTypeExtension;
-use MichaelKaefer\Table\CellView;
-use MichaelKaefer\Table\ColumnType\ColumnType;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
-final class ClassLabelExtension extends AbstractColumnTypeExtension
-{
-    public function __construct(private readonly TranslatorInterface $translator)
-    {
-    }
-
-    public function getExtendedTypes(): iterable
-    {
-        yield ColumnType::class;
-    }
-
-    public function buildHeadView(CellView $view, array $options): void
-    {
-        if (null !== $options['label'] || null === $options['data_class']) {
-            return;
-        }
-
-        // Without a "label" option the value of a head cell is the name of the column
-        $class = \strtolower((new \ReflectionClass($options['data_class']))->getShortName());
-        $view->vars['value'] = $this->translator->trans($class.'.'.$view->vars['value'], domain: 'tables');
-    }
-}
-```
 
 ## Integration
 
