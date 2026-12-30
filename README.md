@@ -1170,6 +1170,9 @@ Without it use a table type class.
 
 Contributions are welcome.
 
-### Running the tests
+The CI runs these checks, you can run them before opening a pull request:
 
-    ./vendor/bin/phpunit
+    vendor/bin/phpunit
+    vendor/bin/phpstan analyse
+    vendor/bin/php-cs-fixer fix
+    composer validate --strict --no-check-lock
