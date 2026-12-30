@@ -537,40 +537,30 @@ The component provides four themes:
 - `@MichaelKaeferTable/bootstrap_6.html.twig`
 - `@MichaelKaeferTable/table.md.twig` - Markdown (see [Rendering Markdown](#rendering-markdown))
 
-With the bundle your app configures which should be used in `config/packages/michael_kaefer_table.yaml`:
-
-```yaml
-michael_kaefer_table:
-    themes:
-        # Your apps theme takes precedence
-        - 'table/theme.html.twig'
-        # Fallback to the theme of a third party bundle
-        - '@SomeBundle/table/theme.html.twig'
-        # Ultimately fallback to a base theme
-        - '@MichaelKaeferTable/bootstrap_5.html.twig'
-```
-
-If you want to render your custom column types or overwrite base themes
-you can create a custom table theme.
-
-First create the Twig file, for example `templates/table/theme.html.twig`:
+To render your custom column types or to override blocks of a base theme, create a Twig file, for example
+`templates/table/theme.html.twig`:
 
 ```twig
-{# Overwrite the table block #}
 {%- block table -%}
     ...
 {%- endblock table -%}
 ```
 
-Now add your theme in `config/packages/michael_kaefer_table.yaml`:
+If you are using Symfony configure the themes in `config/packages/michael_kaefer_table.yaml`. Without this configuration
+`@MichaelKaeferTable/table.html.twig` is used:
 
 ```yaml
 michael_kaefer_table:
     themes:
+        # Your app's theme takes precedence
         - 'table/theme.html.twig'
-        # Fallback to the base theme
-        - '@MichaelKaeferTable/table.html.twig'
+        # Fallback to the theme of a third-party bundle
+        - '@SomeBundle/table/theme.html.twig'
+        # Ultimately fall back to a base theme
+        - '@MichaelKaeferTable/bootstrap_5.html.twig'
 ```
+
+Without the bundle, pass the themes to the `TwigRenderer` (see [Usage without Symfony](#usage-without-symfony)).
 
 ### Rendering other themes
 
@@ -1163,14 +1153,8 @@ public function index(TableViewFactoryInterface $tableViewFactory): Response
 ```
 
 The templates of the package are mapped to the Twig namespace `MichaelKaeferTable` automatically by TwigBundle.
-The default theme can be changed in `config/packages/michael_kaefer_table.yaml`:
-
-```yaml
-michael_kaefer_table:
-    themes:
-        - '@MichaelKaeferTable/bootstrap_5.html.twig'
-        - 'table/my_theme.html.twig'
-```
+The themes are configured in `config/packages/michael_kaefer_table.yaml`, see
+[Creating a custom theme](#creating-a-custom-theme).
 
 ### Usage without Symfony
 
