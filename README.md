@@ -55,11 +55,11 @@ The package provides neither sorting, filtering nor pagination. You can handle t
 
     composer require michaelkaefer/table
 
-The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a separate bundle (see [Symfony bundle](#symfony-bundle)).
+The package can be [used standalone](#usage-without-symfony) or [as a bundle](#symfony-bundle) inside a Symfony app.
 
 ### Backward compatibility promise
 
-The package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Patch releases and minor releases never break backward compatibility. Features are deprecated first and removed in the next major release.
+The package follows semantic versioning. Patch releases and minor releases never break backward compatibility. Features are deprecated first and removed in the next major release.
 
 ### Quick start
 
