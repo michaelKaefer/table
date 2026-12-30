@@ -826,19 +826,22 @@ Column types can be changed application wide by using column type extensions:
 namespace App\Table\Extension;
 
 use MichaelKaefer\Table\AbstractColumnTypeExtension;
-use MichaelKaefer\Table\ColumnType\BooleanType;
+use MichaelKaefer\Table\ColumnType\DateTimeType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-final class BooleanExtension extends AbstractColumnTypeExtension
+final class DateTimeExtension extends AbstractColumnTypeExtension
 {
     public function getExtendedTypes(): iterable
     {
-        yield BooleanType::class;
+        yield DateTimeType::class;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['true_value' => 'Jap', 'false_value' => 'Nope']);
+        $resolver->setDefaults([
+            'date_format' => \IntlDateFormatter::MEDIUM,
+            'time_format' => \IntlDateFormatter::SHORT,
+        ]);
     }
 }
 ```
