@@ -1137,20 +1137,7 @@ Types and accessors are autoconfigured: any service implementing `TableTypeInter
 `AccessorInterface`, one of their extension interfaces or `ColumnTypeGuesserInterface` is tagged and picked up by
 the registry. A plain PHP class with the `#[AsTableType]` attribute is registered as a table type automatically.
 
-To render a table in a controller, inject the factories, build the view and pass it to a Twig template that uses
-the `table` function:
-
-```php
-use MichaelKaefer\Table\TableViewFactoryInterface;
-
-public function index(TableViewFactoryInterface $tableViewFactory): Response
-{
-    $tableConfig = ...;
-    $tableView = $tableViewFactory->create($tableConfig, $this->books);
-
-    return $this->render('books.html.twig', ['table' => $tableView]);
-}
-```
+To render a table in a controller, inject the factories as shown in the [Quick start](#quick-start).
 
 The templates of the package are mapped to the Twig namespace `MichaelKaeferTable` automatically by TwigBundle.
 The themes are configured in `config/packages/michael_kaefer_table.yaml`, see
