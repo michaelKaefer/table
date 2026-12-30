@@ -19,7 +19,7 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [The `data_class` option](#the-data_class-option)
   - [Row attributes](#row-attributes)
   - [Empty tables](#empty-tables)
-- [The iterable](#the-iterable)
+- [Rows](#rows)
 - [Column types](#column-types)
   - [Column options](#column-options)
   - [Type guessing](#type-guessing)
@@ -321,41 +321,26 @@ option. The number of columns is available as `columns`:
 {%- endblock empty_table -%}
 ```
 
-## The iterable
+## Rows
 
-The iterable can be passed to `TableViewFactory` in different shapes:
+`TableViewFactory` accepts any `iterable`. The iterable can be an array, a generator or a Doctrine
+`toIterable()`. Each row is an object or an array.
 
-```php
-// An iterable created by Doctrine
-$iterable = $this->entityManager->getRepository(Book::class)
-    ->createQueryBuilder('book')
-    ->getQuery()
-    ->toIterable();
-$this->tableViewFactory->create($tableConfig, $iterable);
-
-// An array of objects
-$iterable = [
-    new Book(1, 'Foo'),
-    new Book(2, 'Bar'),
-];
-$this->tableViewFactory->create($tableConfig, $iterable);
-
-// An array of arrays
-$iterable = [
-    ['id' => 1, 'name' => 'Foo'],
-    ['id' => 2, 'name' => 'Bar'],
-];
-$this->tableViewFactory->create($tableConfig, $iterable);
-```
-
-Values are read with the [PropertyAccess component](https://symfony.com/doc/current/components/property_access.html),
-which uses a different syntax for array keys: `[name]` instead of `name`. For arrays the columns therefore need
-an explicit `property_path`:
+Rows that are arrays need a `property_path` with brackets on each column, because the
+[PropertyAccess component](https://symfony.com/doc/current/components/property_access.html)
+reads array keys as `[name]`, not `name`:
 
 ```php
 $builder
     ->add('id', TextType::class, ['property_path' => '[id]'])
-    ->add('name', TextType::class, ['property_path' => '[name]']);
+    ->add('author', TextType::class, ['property_path' => '[author][name]']);
+
+$books = [
+    ['id' => 1, 'author' => ['name' => 'Jane']],
+    ['id' => 2, 'author' => ['name' => 'John']],
+];
+
+$tableView = $this->tableViewFactory->create($tableConfig, $books);
 ```
 
 ## Column types
