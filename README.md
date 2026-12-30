@@ -15,12 +15,13 @@ The package provides neither sorting, filtering nor pagination. You can handle t
 - [Tables](#tables)
   - [Attributes](#attributes)
   - [Table types](#table-types)
-  - [Options](#options)
+  - [Table options](#table-options)
   - [The `data_class` option](#the-data_class-option)
   - [Row attributes](#row-attributes)
   - [Empty tables](#empty-tables)
 - [The iterable](#the-iterable)
 - [Column types](#column-types)
+  - [Column options](#column-options)
   - [Type guessing](#type-guessing)
   - [Booleans](#booleans)
   - [Collections](#collections)
@@ -184,7 +185,7 @@ The result will be:
 `#[TableColumn]` adds a column for a property. Its arguments are:
 
 - `type` - the column type is guessed if omitted
-- `options` - see [options](#options); note that for the `TableColumn` attribute the `property_path` is set to the property name and cannot be changed
+- `options` - see [column options](#column-options); note that for the `TableColumn` attribute the `property_path` is set to the property name and cannot be changed
 - `name` - the name of the column, defaults to the name of the property
 
 ```php
@@ -224,9 +225,7 @@ final class BookTableType extends AbstractTableType
 }
 ```
 
-### Options
-
-#### Table options
+### Table options
 
 | Option          | Default | Description                                                                                       |
 |-----------------|---------|---------------------------------------------------------------------------------------------------|
@@ -239,37 +238,6 @@ final class BookTableType extends AbstractTableType
 | `row_attr`      | `[]`    | The HTML attributes of the body rows, see [Row attributes](#row-attributes)                       |
 | `empty_message` | `null`  | The message rendered if the table has no rows, see [Empty tables](#empty-tables)                 |
 | `data_class`    | `null`  | The class of the rows, see [The `data_class` option](#the-data_class-option)                      |
-
-#### Column options
-
-All column types have these options:
-
-| Option          | Default | Description                                                                                       |
-|-----------------|---------|---------------------------------------------------------------------------------------------------|
-| `label`         | `null`  | The label in the head and foot, defaults to the name of the column                                |
-| `label_attr`    | `[]`    | The HTML attributes of the head and foot cells                                                    |
-| `attr`          | `[]`    | The HTML attributes of the body cells                                                             |
-| `head`          | `false` | Renders the body cells as head cells (`<th>`), e.g. for a first column naming the row             |
-| `property_path` | `null`  | The path to read the data from the row, defaults to the name of the column; `false` passes the whole row |
-| `getter`        | `null`  | A callable receiving the row and returning the data, used instead of `property_path`              |
-| `data`          | `null`  | A fixed value used as data instead of the value read from the row                                 |
-| `transformer`   | `null`  | A callable receiving the data and returning the data, applied before the column type transforms it |
-| `empty_value`   | `null`  | The value of cells whose data is `null`, see [Empty cells](#empty-cells)                          |
-| `priority`      | `0`     | Columns with a higher priority are rendered first, columns with equal priority keep their order   |
-| `data_class`    | `null`  | The class of the rows, see [The `data_class` option](#the-data_class-option)                      |
-
-```php
-$builder
-    ->add('author', TextType::class, ['getter' => static fn (Book $book): string => $book->getAuthor()->getFullName()])
-    ->add('title', TextType::class, ['transformer' => \strtoupper(...)])
-    ->add('type', TextType::class, ['data' => 'Book'])
-    ->add('isbn', TextType::class, ['head' => true, 'priority' => 10]);
-```
-
-If neither the property path nor the getter can be read, the whole row is the data. This allows columns that
-need the whole row, e.g. a link to it, but also means that a typo in a column name silently passes the whole row.
-
-The column type options are documented in [Column types](#column-types).
 
 ### The `data_class` option
 
@@ -401,6 +369,35 @@ Available column types are:
 - `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
 - `TableType` - a table in a column, see [Nested tables](#nested-tables)
 - `TextType` - values rendered unchanged, e.g. strings and ints
+
+### Column options
+
+All column types have these options:
+
+| Option          | Default | Description                                                                                       |
+|-----------------|---------|---------------------------------------------------------------------------------------------------|
+| `label`         | `null`  | The label in the head and foot, defaults to the name of the column                                |
+| `label_attr`    | `[]`    | The HTML attributes of the head and foot cells                                                    |
+| `attr`          | `[]`    | The HTML attributes of the body cells                                                             |
+| `head`          | `false` | Renders the body cells as head cells (`<th>`), e.g. for a first column naming the row             |
+| `property_path` | `null`  | The path to read the data from the row, defaults to the name of the column; `false` passes the whole row |
+| `getter`        | `null`  | A callable receiving the row and returning the data, used instead of `property_path`              |
+| `data`          | `null`  | A fixed value used as data instead of the value read from the row                                 |
+| `transformer`   | `null`  | A callable receiving the data and returning the data, applied before the column type transforms it |
+| `empty_value`   | `null`  | The value of cells whose data is `null`, see [Empty cells](#empty-cells)                          |
+| `priority`      | `0`     | Columns with a higher priority are rendered first, columns with equal priority keep their order   |
+| `data_class`    | `null`  | The class of the rows, see [The `data_class` option](#the-data_class-option)                      |
+
+```php
+$builder
+    ->add('author', TextType::class, ['getter' => static fn (Book $book): string => $book->getAuthor()->getFullName()])
+    ->add('title', TextType::class, ['transformer' => \strtoupper(...)])
+    ->add('type', TextType::class, ['data' => 'Book'])
+    ->add('isbn', TextType::class, ['head' => true, 'priority' => 10]);
+```
+
+If neither the property path nor the getter can be read, the whole row is the data. This allows columns that
+need the whole row, e.g. a link to it, but also means that a typo in a column name silently passes the whole row.
 
 ### Type guessing
 
