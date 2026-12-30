@@ -27,7 +27,6 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [Formatting numbers](#formatting-numbers)
   - [Nested tables](#nested-tables)
   - [Empty cells](#empty-cells)
-  - [The untransformed data](#the-untransformed-data)
 - [Rendering](#rendering)
   - [Creating a custom theme](#creating-a-custom-theme)
   - [Rendering other themes](#rendering-other-themes)
@@ -453,7 +452,7 @@ $builder->add('status', EnumType::class, [
 ```
 
 The variable `data` holds the case, so themes can e.g. color a badge per case (see
-[The untransformed data](#the-untransformed-data)).
+[Theme blocks](#theme-blocks)).
 
 ### Formatting numbers
 
@@ -512,18 +511,6 @@ Empty cells of all column types are rendered with the block `empty_cell`, which 
 {%- block empty_cell -%}
     <span class="text-muted">{{ value|default('–') }}</span>
 {%- endblock empty_cell -%}
-```
-
-### The untransformed data
-
-The variable `data` of a body cell holds its data before the column type transformed it, e.g. the bool of a
-`BooleanType` cell or the date of a `DateTimeType` cell. Themes and the `buildView()` methods of column types and
-extensions can use it, for example to render badges:
-
-```twig
-{%- block boolean_cell -%}
-    <span class="badge {{ data ? 'text-bg-success' : 'text-bg-secondary' }}">{{ value }}</span>
-{%- endblock boolean_cell -%}
 ```
 
 ## Rendering
@@ -610,6 +597,14 @@ In the cell blocks the variables of the `CellView` are available directly:
 | `is_empty` | Whether the data is `null`                                                                |
 
 Column types and extensions can add more variables in `buildView()`, `buildHeadView()` and `buildFootView()`.
+
+With `data`, e.g. the bool of a `BooleanType` cell, themes can render badges:
+
+```twig
+{%- block boolean_cell -%}
+    <span class="badge {{ data ? 'text-bg-success' : 'text-bg-secondary' }}">{{ value }}</span>
+{%- endblock boolean_cell -%}
+```
 
 ### Head and foot cells
 
