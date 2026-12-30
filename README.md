@@ -218,17 +218,10 @@ final class BookTableType extends AbstractTableType
     public function buildTable(TableBuilder $builder, array $options): void
     {
         $builder
-            ->add('id', TextType::class)
-            ->add('title', TextType::class)
+            ->add('title', TextType::class, ['label' => 'My title'])
             ->add('categories', CollectionType::class);
     }
 }
-```
-
-And use it:
-
-```php
-$this->tableFactory->create(BookTableType::class);
 ```
 
 ### Options
