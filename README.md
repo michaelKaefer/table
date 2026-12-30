@@ -55,7 +55,7 @@ The package provides neither sorting, filtering nor pagination. You can handle t
 
     composer require michaelkaefer/table
 
-The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a seperate bundle (see [Symfony bundle](#symfony-bundle)).
+The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a separate bundle (see [Symfony bundle](#symfony-bundle)).
 
 ### Backward compatibility promise
 
