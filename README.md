@@ -47,7 +47,6 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [Symfony bundle](#symfony-bundle)
   - [Usage without Symfony](#usage-without-symfony)
 - [Development](#development)
-  - [Running the tests](#running-the-tests)
 
 ## Getting started
 
