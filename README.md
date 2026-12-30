@@ -295,9 +295,6 @@ $this->tableFactory->create(BookTableType::class, [
 As in all `attr` options, attributes with the value `null` or `false` are not rendered and attributes with the
 value `true` are rendered as `name="name"`. The Markdown theme ignores the row attributes.
 
-In themes, every row of `head`, `body` and `foot` is a `RowView`: its attributes are in `row.vars.attr`, and it can
-be iterated like an array of its cells (`for cell in row`).
-
 ### Empty tables
 
 Without rows only an empty `<tbody>` is rendered. The `empty_message` option renders a row with one cell spanning
@@ -583,6 +580,9 @@ The block prefix of a column type is its short class name without the suffix `Ty
 `date_time` for `DateTimeType`. Override `getBlockPrefix()` to change it. If a theme has no block for a type, the
 blocks of its parents are used: a body cell of a `DateTimeType` column is rendered with `date_time_cell`, else
 `text_cell`, else `column_cell`.
+
+In themes, every row of `head`, `body` and `foot` is a `RowView`: its attributes are in `row.vars.attr`, and it can
+be iterated like an array of its cells (`for cell in row`).
 
 In the cell blocks the variables of the `CellView` are available directly:
 
