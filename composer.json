@@ -2,7 +2,7 @@
     "name": "michaelkaefer/table",
     "type": "library",
     "description": "An extensible component for rendering tables",
-    "keywords": ["table", "symfony-bundle"],
+    "keywords": ["table", "html-table", "datatable", "data-table", "grid", "symfony", "symfony-bundle", "console-table"],
     "license": "MIT",
     "authors": [
         {

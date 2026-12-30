@@ -15,12 +15,13 @@ The package provides neither sorting, filtering nor pagination. You can handle t
 - [Tables](#tables)
   - [Attributes](#attributes)
   - [Table types](#table-types)
-  - [Options](#options)
+  - [Table options](#table-options)
   - [The `data_class` option](#the-data_class-option)
   - [Row attributes](#row-attributes)
   - [Empty tables](#empty-tables)
-- [The iterable](#the-iterable)
+- [Rows](#rows)
 - [Column types](#column-types)
+  - [Column options](#column-options)
   - [Type guessing](#type-guessing)
   - [Booleans](#booleans)
   - [Collections](#collections)
@@ -55,11 +56,11 @@ The package provides neither sorting, filtering nor pagination. You can handle t
 
     composer require michaelkaefer/table
 
-The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a separate bundle (see [Symfony bundle](#symfony-bundle)).
+The package can be [used standalone](#usage-without-symfony) or [as a bundle](#symfony-bundle) inside a Symfony app.
 
 ### Backward compatibility promise
 
-The package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Patch releases and minor releases never break backward compatibility. Features are deprecated first and removed in the next major release.
+The package follows semantic versioning. Patch releases and minor releases never break backward compatibility. Features are deprecated first and removed in the next major release.
 
 ### Quick start
 
@@ -184,7 +185,7 @@ The result will be:
 `#[TableColumn]` adds a column for a property. Its arguments are:
 
 - `type` - the column type is guessed if omitted
-- `options` - see [options](#options); note that for the `TableColumn` attribute the `property_path` is set to the property name and cannot be changed
+- `options` - see [column options](#column-options); note that for the `TableColumn` attribute the `property_path` is set to the property name and cannot be changed
 - `name` - the name of the column, defaults to the name of the property
 
 ```php
@@ -218,22 +219,13 @@ final class BookTableType extends AbstractTableType
     public function buildTable(TableBuilder $builder, array $options): void
     {
         $builder
-            ->add('id', TextType::class)
-            ->add('title', TextType::class)
+            ->add('title', TextType::class, ['label' => 'My title'])
             ->add('categories', CollectionType::class);
     }
 }
 ```
 
-And use it:
-
-```php
-$this->tableFactory->create(BookTableType::class);
-```
-
-### Options
-
-#### Table options
+### Table options
 
 | Option          | Default | Description                                                                                       |
 |-----------------|---------|---------------------------------------------------------------------------------------------------|
@@ -246,37 +238,6 @@ $this->tableFactory->create(BookTableType::class);
 | `row_attr`      | `[]`    | The HTML attributes of the body rows, see [Row attributes](#row-attributes)                       |
 | `empty_message` | `null`  | The message rendered if the table has no rows, see [Empty tables](#empty-tables)                 |
 | `data_class`    | `null`  | The class of the rows, see [The `data_class` option](#the-data_class-option)                      |
-
-#### Column options
-
-All column types have these options:
-
-| Option          | Default | Description                                                                                       |
-|-----------------|---------|---------------------------------------------------------------------------------------------------|
-| `label`         | `null`  | The label in the head and foot, defaults to the name of the column                                |
-| `label_attr`    | `[]`    | The HTML attributes of the head and foot cells                                                    |
-| `attr`          | `[]`    | The HTML attributes of the body cells                                                             |
-| `head`          | `false` | Renders the body cells as head cells (`<th>`), e.g. for a first column naming the row             |
-| `property_path` | `null`  | The path to read the data from the row, defaults to the name of the column; `false` passes the whole row |
-| `getter`        | `null`  | A callable receiving the row and returning the data, used instead of `property_path`              |
-| `data`          | `null`  | A fixed value used as data instead of the value read from the row                                 |
-| `transformer`   | `null`  | A callable receiving the data and returning the data, applied before the column type transforms it |
-| `empty_value`   | `null`  | The value of cells whose data is `null`, see [Empty cells](#empty-cells)                          |
-| `priority`      | `0`     | Columns with a higher priority are rendered first, columns with equal priority keep their order   |
-| `data_class`    | `null`  | The class of the rows, see [The `data_class` option](#the-data_class-option)                      |
-
-```php
-$builder
-    ->add('author', TextType::class, ['getter' => static fn (Book $book): string => $book->getAuthor()->getFullName()])
-    ->add('title', TextType::class, ['transformer' => \strtoupper(...)])
-    ->add('type', TextType::class, ['data' => 'Book'])
-    ->add('isbn', TextType::class, ['head' => true, 'priority' => 10]);
-```
-
-If neither the property path nor the getter can be read, the whole row is the data. This allows columns that
-need the whole row, e.g. a link to it, but also means that a typo in a column name silently passes the whole row.
-
-The column type options are documented in [Column types](#column-types).
 
 ### The `data_class` option
 
@@ -360,41 +321,26 @@ option. The number of columns is available as `columns`:
 {%- endblock empty_table -%}
 ```
 
-## The iterable
+## Rows
 
-The iterable can be passed to `TableViewFactory` in different shapes:
+`TableViewFactory` accepts any `iterable`. The iterable can be an array, a generator or a Doctrine
+`toIterable()`. Each row is an object or an array.
 
-```php
-// An iterable created by Doctrine
-$iterable = $this->entityManager->getRepository(Book::class)
-    ->createQueryBuilder('book')
-    ->getQuery()
-    ->toIterable();
-$this->tableViewFactory->create($tableConfig, $iterable);
-
-// An array of objects
-$iterable = [
-    new Book(1, 'Foo'),
-    new Book(2, 'Bar'),
-];
-$this->tableViewFactory->create($tableConfig, $iterable);
-
-// An array of arrays
-$iterable = [
-    ['id' => 1, 'name' => 'Foo'],
-    ['id' => 2, 'name' => 'Bar'],
-];
-$this->tableViewFactory->create($tableConfig, $iterable);
-```
-
-Values are read with the [PropertyAccess component](https://symfony.com/doc/current/components/property_access.html),
-which uses a different syntax for array keys: `[name]` instead of `name`. For arrays the columns therefore need
-an explicit `property_path`:
+Rows that are arrays need a `property_path` with brackets on each column, because the
+[PropertyAccess component](https://symfony.com/doc/current/components/property_access.html)
+reads array keys as `[name]`, not `name`:
 
 ```php
 $builder
     ->add('id', TextType::class, ['property_path' => '[id]'])
-    ->add('name', TextType::class, ['property_path' => '[name]']);
+    ->add('author', TextType::class, ['property_path' => '[author][name]']);
+
+$books = [
+    ['id' => 1, 'author' => ['name' => 'Jane']],
+    ['id' => 2, 'author' => ['name' => 'John']],
+];
+
+$tableView = $this->tableViewFactory->create($tableConfig, $books);
 ```
 
 ## Column types
@@ -408,6 +354,35 @@ Available column types are:
 - `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
 - `TableType` - a table in a column, see [Nested tables](#nested-tables)
 - `TextType` - values rendered unchanged, e.g. strings and ints
+
+### Column options
+
+All column types have these options:
+
+| Option          | Default | Description                                                                                       |
+|-----------------|---------|---------------------------------------------------------------------------------------------------|
+| `label`         | `null`  | The label in the head and foot, defaults to the name of the column                                |
+| `label_attr`    | `[]`    | The HTML attributes of the head and foot cells                                                    |
+| `attr`          | `[]`    | The HTML attributes of the body cells                                                             |
+| `head`          | `false` | Renders the body cells as head cells (`<th>`), e.g. for a first column naming the row             |
+| `property_path` | `null`  | The path to read the data from the row, defaults to the name of the column; `false` passes the whole row |
+| `getter`        | `null`  | A callable receiving the row and returning the data, used instead of `property_path`              |
+| `data`          | `null`  | A fixed value used as data instead of the value read from the row                                 |
+| `transformer`   | `null`  | A callable receiving the data and returning the data, applied before the column type transforms it |
+| `empty_value`   | `null`  | The value of cells whose data is `null`, see [Empty cells](#empty-cells)                          |
+| `priority`      | `0`     | Columns with a higher priority are rendered first, columns with equal priority keep their order   |
+| `data_class`    | `null`  | The class of the rows, see [The `data_class` option](#the-data_class-option)                      |
+
+```php
+$builder
+    ->add('author', TextType::class, ['getter' => static fn (Book $book): string => $book->getAuthor()->getFullName()])
+    ->add('title', TextType::class, ['transformer' => \strtoupper(...)])
+    ->add('type', TextType::class, ['data' => 'Book'])
+    ->add('isbn', TextType::class, ['head' => true, 'priority' => 10]);
+```
+
+If neither the property path nor the getter can be read, the whole row is the data. This allows columns that
+need the whole row, e.g. a link to it, but also means that a typo in a column name silently passes the whole row.
 
 ### Type guessing
 
