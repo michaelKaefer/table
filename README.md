@@ -993,16 +993,15 @@ With the bundle guessers are registered by autoconfiguration (tag `table.column_
 ### The `data_class` option
 
 Tables and columns have a `data_class` option holding the class of the rows. The `data_class` of the table is
-used for [Type guessing](#type-guessing). Extensions can use it too, for example to derive labels from the class. Tables defined with `#[AsTableType]` set it
-to their class, for both the table and its columns:
+used for [Type guessing](#type-guessing):
 
 ```php
 $this->tableFactory->create(BookTableType::class, ['data_class' => Book::class]);
 ```
 
-For example, an extension translating the labels of all columns without an explicit `label` with the key
-`{class}.{column}`, e.g. `book.title`. It uses the `data_class` of the columns, which only tables defined with
-`#[AsTableType]` set automatically:
+Tables defined with `#[AsTableType]` set it to their class, for both the table and its columns. Extensions can use
+the `data_class` of the columns, for example to translate the labels of all columns without an explicit `label`
+with the key `{class}.{column}`, e.g. `book.title`:
 
 ```php
 use MichaelKaefer\Table\AbstractColumnTypeExtension;
