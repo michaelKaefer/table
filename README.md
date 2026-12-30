@@ -890,12 +890,13 @@ final class DatedBookTableType extends AbstractTableType
 }
 ```
 
-Imagine you only need to change the transformation and add an option to `TextType`:
+A child column type gets the options of its parent and transforms the data after it. To format amounts with a
+currency, only the currency has to be added to `NumberType`:
 
 ```php
 use MichaelKaefer\Table\AbstractColumnType;
 use MichaelKaefer\Table\CellContext;
-use MichaelKaefer\Table\ColumnType\TextType;
+use MichaelKaefer\Table\ColumnType\NumberType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class MoneyType extends AbstractColumnType
@@ -903,18 +904,19 @@ final class MoneyType extends AbstractColumnType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
-            ->setDefaults(['currency' => 'EUR'])
+            ->setDefaults(['scale' => 2, 'grouping' => true, 'currency' => 'EUR'])
             ->setAllowedTypes('currency', 'string');
     }
 
     public function getParent(): ?string
     {
-        return TextType::class;
+        return NumberType::class;
     }
 
+    // $data is the amount formatted by NumberType, e.g. "1,234.50"
     public function transformData(mixed $data, array $options, CellContext $context): string
     {
-        return number_format($data / 100, 2, ',', '.').' '.$options['currency'];
+        return $data.' '.$options['currency'];
     }
 }
 ```
