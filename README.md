@@ -715,7 +715,8 @@ new ConsoleRenderer()->createTable($tableView, $output)
 
 ### Creating a custom `ColumnType`
 
-Imagine you want a column containing an HTML link to the author of a book. First create a `ColumnType`:
+Imagine you want a column containing an HTML link to the author of a book, and your app defines a
+`LinkableInterface` with the methods `getLinkId()` and `getLinkLabel()`. First create a `ColumnType`:
 
 ```php
 namespace App\Table\ColumnType;
@@ -735,30 +736,20 @@ final class LinkType extends AbstractColumnType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
-            ->setDefaults([
-                // Let's add a route option which allows to reuse this type
-                'route' => 'app_author_show',
-                // Allow to add HTML attributes to the HTML anchor tag
-                'link_attr' => [],
-            ])
+            ->setDefaults(['route' => 'app_author_show', 'link_attr' => []])
             ->setAllowedTypes('route', 'string')
             ->setAllowedTypes('link_attr', 'array');
     }
 
     public function transformData(mixed $data, array $options, CellContext $context): array
     {
-        // Let's assume your app defines a LinkableInterface containing the
-        // methods getLinkId() and getLinkLabel()
         if (!$data instanceof LinkableInterface) {
             throw new \InvalidArgumentException();
         }
-        
-        $id = $data->getLinkId();
-        $label = $data->getLinkLabel();
-        
+
         return [
-            'target' => $this->urlGenerator->generate($options['route'], ['id' => $id]),
-            'label'  => $label,
+            'target' => $this->urlGenerator->generate($options['route'], ['id' => $data->getLinkId()]),
+            'label' => $data->getLinkLabel(),
         ];
     }
 
@@ -783,9 +774,7 @@ use MichaelKaefer\Table\ColumnType\CollectionType;
 #[AsTableType]
 final class Book
 {
-    #[TableColumn(LinkType::class, [
-        'link_attr' => ['class' => 'my-class-name'],
-    ])]
+    #[TableColumn(LinkType::class, ['link_attr' => ['target' => '_blank']])]
     private Author $author;
 
     // The type is reusable, e.g. for a link to each category of the book
