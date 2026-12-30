@@ -27,7 +27,6 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [Formatting numbers](#formatting-numbers)
   - [Nested tables](#nested-tables)
   - [Empty cells](#empty-cells)
-  - [The untransformed data](#the-untransformed-data)
 - [Rendering](#rendering)
   - [Creating a custom theme](#creating-a-custom-theme)
   - [Rendering other themes](#rendering-other-themes)
@@ -56,7 +55,7 @@ The package provides neither sorting, filtering nor pagination. You can handle t
 
     composer require michaelkaefer/table
 
-The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a seperate bundle (see [Symfony bundle](#symfony-bundle)).
+The package can be used standalone (see [usage without Symfony](#usage-without-symfony)) or inside a Symfony app. A Symfony bundle is included so there is no need to install a separate bundle (see [Symfony bundle](#symfony-bundle)).
 
 ### Backward compatibility promise
 
@@ -277,9 +276,7 @@ $builder
 If neither the property path nor the getter can be read, the whole row is the data. This allows columns that
 need the whole row, e.g. a link to it, but also means that a typo in a column name silently passes the whole row.
 
-The options of the column types are documented in their sections: [Booleans](#booleans),
-[Collections](#collections), [Formatting dates](#formatting-dates), [Enums](#enums),
-[Formatting numbers](#formatting-numbers) and [Nested tables](#nested-tables).
+The column type options are documented in [Column types](#column-types).
 
 ### Row attributes
 
@@ -297,9 +294,6 @@ $this->tableFactory->create(BookTableType::class, [
 
 As in all `attr` options, attributes with the value `null` or `false` are not rendered and attributes with the
 value `true` are rendered as `name="name"`. The Markdown theme ignores the row attributes.
-
-In themes, every row of `head`, `body` and `foot` is a `RowView`: its attributes are in `row.vars.attr`, and it can
-be iterated like an array of its cells (`for cell in row`).
 
 ### Empty tables
 
@@ -363,14 +357,14 @@ $builder
 ## Column types
 
 Available column types are:
-- [BooleanType](src/ColumnType/BooleanType.php)
-- [CollectionType](src/ColumnType/CollectionType.php) - Allows to combine multiple separate values in one column, for example multiple categories of a book
-- [ColumnType](src/ColumnType/ColumnType.php) - The base of all other types
-- [DateTimeType](src/ColumnType/DateTimeType.php)
-- [EnumType](src/ColumnType/EnumType.php)
-- [NumberType](src/ColumnType/NumberType.php)
-- [TableType](src/ColumnType/TableType.php) - Allows to render another table in a column
-- [TextType](src/ColumnType/TextType.php)
+- `BooleanType` - booleans, see [Booleans](#booleans)
+- `CollectionType` - several values in one column, e.g. the categories of a book, see [Collections](#collections)
+- `ColumnType` - the base of all other types
+- `DateTimeType` - dates, see [Formatting dates](#formatting-dates)
+- `EnumType` - enum cases, see [Enums](#enums)
+- `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
+- `TableType` - a table in a column, see [Nested tables](#nested-tables)
+- `TextType` - values rendered unchanged, e.g. strings and ints
 
 ### Booleans
 
@@ -453,7 +447,7 @@ $builder->add('status', EnumType::class, [
 ```
 
 The variable `data` holds the case, so themes can e.g. color a badge per case (see
-[The untransformed data](#the-untransformed-data)).
+[Theme blocks](#theme-blocks)).
 
 ### Formatting numbers
 
@@ -514,18 +508,6 @@ Empty cells of all column types are rendered with the block `empty_cell`, which 
 {%- endblock empty_cell -%}
 ```
 
-### The untransformed data
-
-The variable `data` of a body cell holds its data before the column type transformed it, e.g. the bool of a
-`BooleanType` cell or the date of a `DateTimeType` cell. Themes and the `buildView()` methods of column types and
-extensions can use it, for example to render badges:
-
-```twig
-{%- block boolean_cell -%}
-    <span class="badge {{ data ? 'text-bg-success' : 'text-bg-secondary' }}">{{ value }}</span>
-{%- endblock boolean_cell -%}
-```
-
 ## Rendering
 
 ### Creating a custom theme
@@ -537,40 +519,30 @@ The component provides four themes:
 - `@MichaelKaeferTable/bootstrap_6.html.twig`
 - `@MichaelKaeferTable/table.md.twig` - Markdown (see [Rendering Markdown](#rendering-markdown))
 
-With the bundle your app configures which should be used in `config/packages/michael_kaefer_table.yaml`:
-
-```yaml
-michael_kaefer_table:
-    themes:
-        # Your apps theme takes precedence
-        - 'table/theme.html.twig'
-        # Fallback to the theme of a third party bundle
-        - '@SomeBundle/table/theme.html.twig'
-        # Ultimately fallback to a base theme
-        - '@MichaelKaeferTable/bootstrap_5.html.twig'
-```
-
-If you want to render your custom column types or overwrite base themes
-you can create a custom table theme.
-
-First create the Twig file, for example `templates/table/theme.html.twig`:
+To render your custom column types or to override blocks of a base theme, create a Twig file, for example
+`templates/table/theme.html.twig`:
 
 ```twig
-{# Overwrite the table block #}
 {%- block table -%}
     ...
 {%- endblock table -%}
 ```
 
-Now add your theme in `config/packages/michael_kaefer_table.yaml`:
+If you are using Symfony configure the themes in `config/packages/michael_kaefer_table.yaml`. Without this configuration
+`@MichaelKaeferTable/table.html.twig` is used:
 
 ```yaml
 michael_kaefer_table:
     themes:
+        # Your app's theme takes precedence
         - 'table/theme.html.twig'
-        # Fallback to the base theme
-        - '@MichaelKaeferTable/table.html.twig'
+        # Fallback to the theme of a third-party bundle
+        - '@SomeBundle/table/theme.html.twig'
+        # Ultimately fall back to a base theme
+        - '@MichaelKaeferTable/bootstrap_5.html.twig'
 ```
+
+Without the bundle, pass the themes to the `TwigRenderer` (see [Usage without Symfony](#usage-without-symfony)).
 
 ### Rendering other themes
 
@@ -609,6 +581,9 @@ The block prefix of a column type is its short class name without the suffix `Ty
 blocks of its parents are used: a body cell of a `DateTimeType` column is rendered with `date_time_cell`, else
 `text_cell`, else `column_cell`.
 
+In themes, every row of `head`, `body` and `foot` is a `RowView`: its attributes are in `row.vars.attr`, and it can
+be iterated like an array of its cells (`for cell in row`).
+
 In the cell blocks the variables of the `CellView` are available directly:
 
 | Variable   | Content                                                                                   |
@@ -621,11 +596,15 @@ In the cell blocks the variables of the `CellView` are available directly:
 
 Column types and extensions can add more variables in `buildView()`, `buildHeadView()` and `buildFootView()`.
 
-### Head and foot cells
+With `data`, e.g. the bool of a `BooleanType` cell, themes can render badges:
 
-Head and foot cells are rendered with the blocks `{prefix}_head` and `{prefix}_foot` of their column type, just
-like body cells with `{prefix}_cell`. A head cell of a `BooleanType` column looks for `boolean_head`, `text_head`
-and finally `column_head`, which the base theme defines. Their value is the label.
+```twig
+{%- block boolean_cell -%}
+    <span class="badge {{ data ? 'text-bg-success' : 'text-bg-secondary' }}">{{ value }}</span>
+{%- endblock boolean_cell -%}
+```
+
+### Head and foot cells
 
 Column types and extensions can add variables to head and foot cells with `buildHeadView()` and
 `buildFootView()`, for example to make columns sortable:
@@ -736,7 +715,8 @@ new ConsoleRenderer()->createTable($tableView, $output)
 
 ### Creating a custom `ColumnType`
 
-Imagine you want a column containing an HTML link to the author of a book. First create a `ColumnType`:
+Imagine you want a column containing an HTML link to the author of a book, and your app defines a
+`LinkableInterface` with the methods `getLinkId()` and `getLinkLabel()`. First create a `ColumnType`:
 
 ```php
 namespace App\Table\ColumnType;
@@ -756,30 +736,20 @@ final class LinkType extends AbstractColumnType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
-            ->setDefaults([
-                // Let's add a route option which allows to reuse this type
-                'route' => 'app_author_show',
-                // Allow to add HTML attributes to the HTML anchor tag
-                'link_attr' => [],
-            ])
+            ->setDefaults(['route' => 'app_author_show', 'link_attr' => []])
             ->setAllowedTypes('route', 'string')
             ->setAllowedTypes('link_attr', 'array');
     }
 
     public function transformData(mixed $data, array $options, CellContext $context): array
     {
-        // Let's assume your app defines a LinkableInterface containing the
-        // methods getLinkId() and getLinkLabel()
         if (!$data instanceof LinkableInterface) {
             throw new \InvalidArgumentException();
         }
-        
-        $id = $data->getLinkId();
-        $label = $data->getLinkLabel();
-        
+
         return [
-            'target' => $this->urlGenerator->generate($options['route'], ['id' => $id]),
-            'label'  => $label,
+            'target' => $this->urlGenerator->generate($options['route'], ['id' => $data->getLinkId()]),
+            'label' => $data->getLinkLabel(),
         ];
     }
 
@@ -804,9 +774,7 @@ use MichaelKaefer\Table\ColumnType\CollectionType;
 #[AsTableType]
 final class Book
 {
-    #[TableColumn(LinkType::class, [
-        'link_attr' => ['class' => 'my-class-name'],
-    ])]
+    #[TableColumn(LinkType::class, ['link_attr' => ['target' => '_blank']])]
     private Author $author;
 
     // The type is reusable, e.g. for a link to each category of the book
@@ -836,19 +804,22 @@ Column types can be changed application wide by using column type extensions:
 namespace App\Table\Extension;
 
 use MichaelKaefer\Table\AbstractColumnTypeExtension;
-use MichaelKaefer\Table\ColumnType\BooleanType;
+use MichaelKaefer\Table\ColumnType\DateTimeType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
-final class BooleanExtension extends AbstractColumnTypeExtension
+final class DateTimeExtension extends AbstractColumnTypeExtension
 {
     public function getExtendedTypes(): iterable
     {
-        yield BooleanType::class;
+        yield DateTimeType::class;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['true_value' => 'Jap', 'false_value' => 'Nope']);
+        $resolver->setDefaults([
+            'date_format' => \IntlDateFormatter::MEDIUM,
+            'time_format' => \IntlDateFormatter::SHORT,
+        ]);
     }
 }
 ```
@@ -919,12 +890,13 @@ final class DatedBookTableType extends AbstractTableType
 }
 ```
 
-Imagine you only need to change the transformation and add an option to `TextType`:
+A child column type gets the options of its parent and transforms the data after it. To format amounts with a
+currency, only the currency has to be added to `NumberType`:
 
 ```php
 use MichaelKaefer\Table\AbstractColumnType;
 use MichaelKaefer\Table\CellContext;
-use MichaelKaefer\Table\ColumnType\TextType;
+use MichaelKaefer\Table\ColumnType\NumberType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class MoneyType extends AbstractColumnType
@@ -932,18 +904,19 @@ final class MoneyType extends AbstractColumnType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
-            ->setDefaults(['currency' => 'EUR'])
+            ->setDefaults(['scale' => 2, 'grouping' => true, 'currency' => 'EUR'])
             ->setAllowedTypes('currency', 'string');
     }
 
     public function getParent(): ?string
     {
-        return TextType::class;
+        return NumberType::class;
     }
 
+    // $data is the amount formatted by NumberType, e.g. "1,234.50"
     public function transformData(mixed $data, array $options, CellContext $context): string
     {
-        return number_format($data / 100, 2, ',', '.').' '.$options['currency'];
+        return $data.' '.$options['currency'];
     }
 }
 ```
@@ -1009,16 +982,15 @@ With the bundle guessers are registered by autoconfiguration (tag `table.column_
 ### The `data_class` option
 
 Tables and columns have a `data_class` option holding the class of the rows. The `data_class` of the table is
-used for [Type guessing](#type-guessing). Extensions can use it too, for example to derive labels from the class. Tables defined with `#[AsTableType]` set it
-to their class, for both the table and its columns:
+used for [Type guessing](#type-guessing):
 
 ```php
 $this->tableFactory->create(BookTableType::class, ['data_class' => Book::class]);
 ```
 
-For example, an extension translating the labels of all columns without an explicit `label` with the key
-`{class}.{column}`, e.g. `book.title`. It uses the `data_class` of the columns, which only tables defined with
-`#[AsTableType]` set automatically:
+Tables defined with `#[AsTableType]` set it to their class, for both the table and its columns. Extensions can use
+the `data_class` of the columns, for example to translate the labels of all columns without an explicit `label`
+with the key `{class}.{column}`, e.g. `book.title`:
 
 ```php
 use MichaelKaefer\Table\AbstractColumnTypeExtension;
@@ -1147,30 +1119,11 @@ Types and accessors are autoconfigured: any service implementing `TableTypeInter
 `AccessorInterface`, one of their extension interfaces or `ColumnTypeGuesserInterface` is tagged and picked up by
 the registry. A plain PHP class with the `#[AsTableType]` attribute is registered as a table type automatically.
 
-To render a table in a controller, inject the factories, build the view and pass it to a Twig template that uses
-the `table` function:
-
-```php
-use MichaelKaefer\Table\TableViewFactoryInterface;
-
-public function index(TableViewFactoryInterface $tableViewFactory): Response
-{
-    $tableConfig = ...;
-    $tableView = $tableViewFactory->create($tableConfig, $this->books);
-
-    return $this->render('books.html.twig', ['table' => $tableView]);
-}
-```
+To render a table in a controller, inject the factories as shown in the [Quick start](#quick-start).
 
 The templates of the package are mapped to the Twig namespace `MichaelKaeferTable` automatically by TwigBundle.
-The default theme can be changed in `config/packages/michael_kaefer_table.yaml`:
-
-```yaml
-michael_kaefer_table:
-    themes:
-        - '@MichaelKaeferTable/bootstrap_5.html.twig'
-        - 'table/my_theme.html.twig'
-```
+The themes are configured in `config/packages/michael_kaefer_table.yaml`, see
+[Creating a custom theme](#creating-a-custom-theme).
 
 ### Usage without Symfony
 
@@ -1217,6 +1170,9 @@ Without it use a table type class.
 
 Contributions are welcome.
 
-### Running the tests
+The CI runs these checks, you can run them before opening a pull request:
 
-    ./vendor/bin/phpunit
+    vendor/bin/phpunit
+    vendor/bin/phpstan analyse
+    vendor/bin/php-cs-fixer fix
+    composer validate --strict --no-check-lock
