@@ -613,10 +613,6 @@ Column types and extensions can add more variables in `buildView()`, `buildHeadV
 
 ### Head and foot cells
 
-Head and foot cells are rendered with the blocks `{prefix}_head` and `{prefix}_foot` of their column type, just
-like body cells with `{prefix}_cell`. A head cell of a `BooleanType` column looks for `boolean_head`, `text_head`
-and finally `column_head`, which the base theme defines. Their value is the label.
-
 Column types and extensions can add variables to head and foot cells with `buildHeadView()` and
 `buildFootView()`, for example to make columns sortable:
 
