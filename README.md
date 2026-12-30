@@ -360,14 +360,14 @@ $builder
 ## Column types
 
 Available column types are:
-- [BooleanType](src/ColumnType/BooleanType.php)
-- [CollectionType](src/ColumnType/CollectionType.php) - Allows to combine multiple separate values in one column, for example multiple categories of a book
-- [ColumnType](src/ColumnType/ColumnType.php) - The base of all other types
-- [DateTimeType](src/ColumnType/DateTimeType.php)
-- [EnumType](src/ColumnType/EnumType.php)
-- [NumberType](src/ColumnType/NumberType.php)
-- [TableType](src/ColumnType/TableType.php) - Allows to render another table in a column
-- [TextType](src/ColumnType/TextType.php)
+- `BooleanType` - booleans, see [Booleans](#booleans)
+- `CollectionType` - several values in one column, e.g. the categories of a book, see [Collections](#collections)
+- `ColumnType` - the base of all other types
+- `DateTimeType` - dates, see [Formatting dates](#formatting-dates)
+- `EnumType` - enum cases, see [Enums](#enums)
+- `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
+- `TableType` - a table in a column, see [Nested tables](#nested-tables)
+- `TextType` - values rendered unchanged, e.g. strings and ints
 
 ### Booleans
 
