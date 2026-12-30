@@ -276,9 +276,7 @@ $builder
 If neither the property path nor the getter can be read, the whole row is the data. This allows columns that
 need the whole row, e.g. a link to it, but also means that a typo in a column name silently passes the whole row.
 
-The options of the column types are documented in their sections: [Booleans](#booleans),
-[Collections](#collections), [Formatting dates](#formatting-dates), [Enums](#enums),
-[Formatting numbers](#formatting-numbers) and [Nested tables](#nested-tables).
+The column type options are documented in [Column types](#column-types).
 
 ### Row attributes
 
