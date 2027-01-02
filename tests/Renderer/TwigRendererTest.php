@@ -21,6 +21,7 @@ use MichaelKaefer\Table\Tests\Fixture\RoomDesk;
 use MichaelKaefer\Table\Tests\Fixture\RoomDeskScreen;
 use MichaelKaefer\Table\Tests\Fixture\TableType\EventRegistrationsTableType;
 use MichaelKaefer\Table\Tests\Fixture\TableType\LinkTableTypeExtension;
+use MichaelKaefer\Table\Tests\Fixture\TableType\PersonTableType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Twig\Environment;
@@ -492,6 +493,80 @@ final class TwigRendererTest extends TableIntegrationTestCase
             HTML;
 
         $this->assertTable($expected, $table, [new Person(name: 'foo')]);
+    }
+
+    /**
+     * @param array<int, string> $themes
+     */
+    #[DataProvider('nestedTableThemes')]
+    public function testHeadAndFootOfTableWithNestedTable(array $themes, string $tableAttr): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, [
+            'head_attr' => ['class' => 'head_attr'],
+            'foot' => true,
+            'foot_attr' => ['class' => 'foot_attr'],
+        ])
+            ->add('[name]', ColumnType\TextType::class, ['label' => 'Team'])
+            ->add('[members]', ColumnType\TableType::class, [
+                'label' => 'Members',
+                'label_attr' => ['class' => 'label_attr'],
+                'table_type' => PersonTableType::class,
+                'table_options' => ['foot' => true],
+            ])
+            ->getTable();
+
+        $expected = <<<HTML
+            <table$tableAttr>
+                <thead class="head_attr">
+                    <tr>
+                        <th>Team</th>
+                        <th class="label_attr">Members</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>foo</td>
+                        <td>
+                            <table$tableAttr>
+                                <thead>
+                                    <tr>
+                                        <th>id</th>
+                                        <th>name</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td>person1</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th>id</th>
+                                        <th>name</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="foot_attr">
+                    <tr>
+                        <th>Team</th>
+                        <th class="label_attr">Members</th>
+                    </tr>
+                </tfoot>
+            </table>
+            HTML;
+
+        $this->assertTable($expected, $table, [['name' => 'foo', 'members' => [new Person(1, 'person1')]]], $themes);
+    }
+
+    public static function nestedTableThemes(): \Generator
+    {
+        yield 'table' => [['table.html.twig'], ''];
+        yield 'bootstrap 5' => [['bootstrap_5.html.twig'], ' class="table"'];
+        yield 'bootstrap 6' => [['bootstrap_6.html.twig'], ' class="table"'];
     }
 
     public function testFirstThemeDefiningABlockWins(): void
