@@ -634,6 +634,9 @@ The block prefix of a column type is its short class name without the suffix `Ty
 blocks of its parents are used: a body cell of a `DateTimeType` column is rendered with `date_time_cell`, else
 `text_cell`, else `column_cell`.
 
+The blocks `table_head` and `table_foot` are never used for the head and foot cells of a `TableType` column, as they
+render the head and foot of a whole table. These cells are rendered with `column_head` and `column_foot`.
+
 In themes, every row of `head`, `body` and `foot` is a `RowView`: its attributes are in `row.vars.attr`, and it can
 be iterated like an array of its cells (`for cell in row`).
 

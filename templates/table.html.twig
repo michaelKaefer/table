@@ -72,8 +72,10 @@
         {%- else -%}
             {%- set block_rendered = false -%}
             {%- for block_prefix in block_prefixes -%}
-                {%- if not block_rendered and block(block_prefix ~ '_' ~ block_suffix) is defined -%}
-                    {{- block(block_prefix ~ '_' ~ block_suffix) -}}
+                {%- set block_name = block_prefix ~ '_' ~ block_suffix -%}
+                {#- These blocks render the head and foot of a whole table, not a cell of a "table" column. -#}
+                {%- if not block_rendered and block_name not in ['table_head', 'table_foot'] and block(block_name) is defined -%}
+                    {{- block(block_name) -}}
                     {%- set block_rendered = true -%}
                 {%- endif -%}
             {%- endfor -%}
