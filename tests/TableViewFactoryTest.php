@@ -8,7 +8,7 @@ use MichaelKaefer\Table\CellContext;
 use MichaelKaefer\Table\CellViewFactory;
 use MichaelKaefer\Table\ColumnType\CollectionType;
 use MichaelKaefer\Table\ColumnType\DateTimeType;
-use MichaelKaefer\Table\ColumnType\TableType as TableColumnType;
+use MichaelKaefer\Table\ColumnType\NestedTableType;
 use MichaelKaefer\Table\ColumnType\TextType;
 use MichaelKaefer\Table\Exception\CellException;
 use MichaelKaefer\Table\Exception\LogicException;
@@ -100,7 +100,7 @@ final class TableViewFactoryTest extends TableIntegrationTestCase
     public function testNestedTableErrorShowsWholePath(): void
     {
         $table = $this->tableFactory->createBuilder(TableType::class)
-            ->add('[children]', TableColumnType::class, ['table_type' => TableType::class])
+            ->add('[children]', NestedTableType::class, ['table_type' => TableType::class])
             ->getTable();
 
         try {
@@ -108,14 +108,14 @@ final class TableViewFactoryTest extends TableIntegrationTestCase
             $this->fail('No exception thrown.');
         } catch (CellException $e) {
             $this->assertInstanceOf(UnexpectedTypeException::class, $e->getPrevious());
-            $this->assertStringStartsWith(\sprintf('Could not build the cell of column "[children]" (%s) in row "0": ', TableColumnType::class), $e->getMessage());
+            $this->assertStringStartsWith(\sprintf('Could not build the cell of column "[children]" (%s) in row "0": ', NestedTableType::class), $e->getMessage());
         }
     }
 
     public function testNestedTableCellErrorIsWrappedTwice(): void
     {
         $table = $this->tableFactory->createBuilder(TableType::class)
-            ->add('[children]', TableColumnType::class, ['table_type' => 'dates'])
+            ->add('[children]', NestedTableType::class, ['table_type' => 'dates'])
             ->getTable();
 
         try {
@@ -130,7 +130,7 @@ final class TableViewFactoryTest extends TableIntegrationTestCase
             $this->assertSame('[date]', $inner->column);
             $this->assertInstanceOf(\InvalidArgumentException::class, $inner->getPrevious());
 
-            $this->assertSame(\sprintf('Could not build the cell of column "[children]" (%s) in row "0": Could not build the cell of column "[date]" (%s) in row "0": Could not build cell view for value of type "string". Expected value of type "DateTimeInterface".', TableColumnType::class, DateTimeType::class), $e->getMessage());
+            $this->assertSame(\sprintf('Could not build the cell of column "[children]" (%s) in row "0": Could not build the cell of column "[date]" (%s) in row "0": Could not build cell view for value of type "string". Expected value of type "DateTimeInterface".', NestedTableType::class, DateTimeType::class), $e->getMessage());
         }
     }
 
@@ -349,7 +349,7 @@ final class TableViewFactoryTest extends TableIntegrationTestCase
     public function testRowAttrOfNestedTable(): void
     {
         $table = $this->tableFactory->createBuilder(TableType::class)
-            ->add('[children]', TableColumnType::class, ['table_type' => TableType::class, 'table_options' => ['row_attr' => ['class' => 'nested']]])
+            ->add('[children]', NestedTableType::class, ['table_type' => TableType::class, 'table_options' => ['row_attr' => ['class' => 'nested']]])
             ->getTable();
 
         $view = $this->tableViewFactory->create($table, [['children' => [[]]]]);

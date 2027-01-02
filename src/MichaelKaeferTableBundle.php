@@ -78,6 +78,9 @@ final class MichaelKaeferTableBundle extends AbstractBundle
             ->set(ColumnType\EnumType::class)
                 ->tag('table.column_type')
 
+            ->set(ColumnType\NestedTableType::class)
+                ->tag('table.column_type')
+
             ->set(ColumnType\NumberType::class)
                 ->tag('table.column_type')
 

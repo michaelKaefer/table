@@ -125,7 +125,7 @@ final class ConsoleRendererTest extends TableIntegrationTestCase
     public function testNestedTable(): void
     {
         $table = $this->tableFactory->createBuilder(TableType::class)
-            ->add('registrations', ColumnType\TableType::class, ['label' => 'Registrations', 'table_type' => EventRegistrationsTableType::class])
+            ->add('registrations', ColumnType\NestedTableType::class, ['label' => 'Registrations', 'table_type' => EventRegistrationsTableType::class])
             ->getTable();
 
         $expected = <<<'TABLE'

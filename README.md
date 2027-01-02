@@ -351,8 +351,8 @@ Available column types are:
 - `ColumnType` - the base of all other types
 - `DateTimeType` - dates, see [Formatting dates](#formatting-dates)
 - `EnumType` - enum cases, see [Enums](#enums)
+- `NestedTableType` - a table in a column, see [Nested tables](#nested-tables)
 - `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
-- `TableType` - a table in a column, see [Nested tables](#nested-tables)
 - `TextType` - values rendered unchanged, e.g. strings and ints
 
 ### Column options
@@ -530,14 +530,13 @@ $builder->add('price', NumberType::class, ['scale' => 2, 'grouping' => true, 'lo
 
 ### Nested tables
 
-The column type `MichaelKaefer\Table\ColumnType\TableType` (not to be confused with the table type
-`MichaelKaefer\Table\TableType\TableType`) renders an iterable of rows as a table in the cell. The option
-`table_type` is required, `table_options` are the options of the nested table:
+The column type `NestedTableType` renders an iterable of rows as a table in the cell. The option `table_type` is
+required, `table_options` are the options of the nested table:
 
 ```php
-use MichaelKaefer\Table\ColumnType\TableType;
+use MichaelKaefer\Table\ColumnType\NestedTableType;
 
-$builder->add('books', TableType::class, [
+$builder->add('books', NestedTableType::class, [
     'table_type' => BookTableType::class,
     'table_options' => ['head' => false],
 ]);

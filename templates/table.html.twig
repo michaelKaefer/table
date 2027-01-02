@@ -119,6 +119,10 @@
     {% with value.vars %}{{- block('table') -}}{% endwith %}
 {%- endblock table_cell -%}
 
+{%- block nested_table_cell -%}
+    {{- block('table_cell') -}}
+{%- endblock nested_table_cell -%}
+
 {% block attributes -%}
     {%- for attrname, attrvalue in attr -%}
         {%- if attrvalue is same as(true) -%}

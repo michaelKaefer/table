@@ -16,6 +16,7 @@ use MichaelKaefer\Table\Tests\Fixture\Room;
 use MichaelKaefer\Table\Tests\Fixture\RoomDesk;
 use MichaelKaefer\Table\Tests\Fixture\RoomDeskScreen;
 use MichaelKaefer\Table\Tests\Fixture\TableType\EventRegistrationsTableType;
+use MichaelKaefer\Table\Tests\Fixture\TableType\PersonTableType;
 use MichaelKaefer\Table\Twig\TableExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\PropertyAccess\PropertyPath;
@@ -135,7 +136,7 @@ final class TwigRendererMarkdownTest extends TableIntegrationTestCase
             'screen1, screen2, screen3',
         ];
         yield 'nested table is flattened' => [
-            ['registrations', ColumnType\TableType::class, ['table_type' => EventRegistrationsTableType::class]],
+            ['registrations', ColumnType\NestedTableType::class, ['table_type' => EventRegistrationsTableType::class]],
             [
                 new Event(registrations: [
                     new EventRegistration(1, 'registration1'),
@@ -220,6 +221,26 @@ final class TwigRendererMarkdownTest extends TableIntegrationTestCase
             ->getTable();
 
         $this->assertMarkdown("| Name |\n| --- |\n| foo |\n| Name |\n", $table, [new Person(name: 'foo')]);
+    }
+
+    public function testHeadAndFootOfTableWithNestedTable(): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['foot' => true])
+            ->add('[name]', ColumnType\TextType::class, ['label' => 'Team'])
+            ->add('[members]', ColumnType\NestedTableType::class, ['label' => 'Members', 'table_type' => PersonTableType::class])
+            ->getTable();
+
+        $expected = <<<MARKDOWN
+            | Team | Members |
+            | --- | --- |
+            | foo | 1, person1; 2, person2 |
+            | Team | Members |
+
+            MARKDOWN;
+
+        $this->assertMarkdown($expected, $table, [
+            ['name' => 'foo', 'members' => [new Person(1, 'person1'), new Person(2, 'person2')]],
+        ]);
     }
 
     public function testWithoutHeadAndEmptyBodyRendersNothing(): void

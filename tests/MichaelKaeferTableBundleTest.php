@@ -11,6 +11,7 @@ use MichaelKaefer\Table\ColumnType\CollectionType;
 use MichaelKaefer\Table\ColumnType\ColumnType;
 use MichaelKaefer\Table\ColumnType\DateTimeType;
 use MichaelKaefer\Table\ColumnType\EnumType;
+use MichaelKaefer\Table\ColumnType\NestedTableType;
 use MichaelKaefer\Table\ColumnType\NumberType;
 use MichaelKaefer\Table\ColumnType\TableType as TableColumnType;
 use MichaelKaefer\Table\ColumnType\TextType;
@@ -44,6 +45,7 @@ final class MichaelKaeferTableBundleTest extends TestCase
         CollectionType::class,
         DateTimeType::class,
         EnumType::class,
+        NestedTableType::class,
         NumberType::class,
         TableColumnType::class,
         TextType::class,

@@ -140,6 +140,10 @@
     {%- endfor -%}
 {%- endblock table_cell -%}
 
+{%- block nested_table_cell -%}
+    {{- block('table_cell') -}}
+{%- endblock nested_table_cell -%}
+
 {%- block table_row_separator -%}
     {{ '; ' }}
 {%- endblock table_row_separator -%}
