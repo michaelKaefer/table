@@ -12,6 +12,8 @@ use MichaelKaefer\Table\Tests\Fixture\ColumnType\LinkType;
 use MichaelKaefer\Table\Tests\Fixture\ColumnType\SortableExtension;
 use MichaelKaefer\Table\Tests\Fixture\Event;
 use MichaelKaefer\Table\Tests\Fixture\EventRegistration;
+use MichaelKaefer\Table\Tests\Fixture\MenuItem;
+use MichaelKaefer\Table\Tests\Fixture\MenuLink;
 use MichaelKaefer\Table\Tests\Fixture\Page;
 use MichaelKaefer\Table\Tests\Fixture\Person;
 use MichaelKaefer\Table\Tests\Fixture\PersonCountry;
@@ -145,6 +147,21 @@ final class TwigRendererTest extends TableIntegrationTestCase
                 new Person(country: new PersonCountry(tags: [])),
             ],
             '<td></td>',
+        ];
+        yield 'tree' => [
+            ['[menu]', ColumnType\TreeType::class, ['children' => 'items']],
+            [
+                ['menu' => [
+                    new MenuItem('home'),
+                    new MenuItem('about', [new MenuItem('team'), new MenuItem('jobs', [new MenuLink('developer')])]),
+                ]],
+            ],
+            '<td><ul><li>home</li><li>about<ul><li>team</li><li>jobs<ul><li>developer</li></ul></li></ul></li></ul></td>',
+        ];
+        yield 'empty tree' => [
+            ['[menu]', ColumnType\TreeType::class, ['children' => 'items']],
+            [['menu' => []]],
+            '<td><ul></ul></td>',
         ];
         yield 'collection' => [
             ['country.tags', ColumnType\CollectionType::class, []],
@@ -591,6 +608,21 @@ final class TwigRendererTest extends TableIntegrationTestCase
             ->getTable();
 
         $this->assertTable('<table class="table"><tbody><tr class="row"><td>foo</td></tr></tbody></table>', $table, [new Person(name: 'foo')], [$theme]);
+    }
+
+    #[DataProvider('bootstrapThemes')]
+    public function testBootstrapThemeIndentsNestedTreeLevels(string $theme): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
+            ->add('[menu]', ColumnType\TreeType::class, ['children' => 'items'])
+            ->getTable();
+
+        $this->assertTable(
+            '<table class="table"><tbody><tr><td><ul class="list-unstyled mb-0"><li>about<ul class="list-unstyled mb-0 ps-3"><li>team</li></ul></li></ul></td></tr></tbody></table>',
+            $table,
+            [['menu' => [new MenuItem('about', [new MenuItem('team')])]]],
+            [$theme],
+        );
     }
 
     public static function bootstrapThemes(): \Generator

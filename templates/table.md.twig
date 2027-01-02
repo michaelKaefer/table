@@ -130,6 +130,25 @@
     {{ ', ' }}
 {%- endblock collection_separator -%}
 
+{#- Markdown has no lists in cells: the children of an entry follow it in parentheses. -#}
+{%- block tree_cell -%}
+    {%- with { cells: value } only -%}{{- block('tree_list') -}}{%- endwith -%}
+{%- endblock tree_cell -%}
+
+{%- block tree_list -%}
+    {%- for cell in cells -%}
+        {{- block('tree_item') -}}
+        {%- if cell.vars.tree_children is not empty -%}
+            {{ ' (' }}{% with { cells: cell.vars.tree_children } only %}{{ block('tree_list') }}{% endwith %}{{ ')' }}
+        {%- endif -%}
+        {%- if not loop.last %}{{ block('collection_separator') }}{% endif -%}
+    {%- endfor -%}
+{%- endblock tree_list -%}
+
+{%- block tree_item -%}
+    {{- block('cell_content') -}}
+{%- endblock tree_item -%}
+
 {#- Markdown has no nested tables: the cells of the body are flattened. -#}
 {%- block table_cell -%}
     {%- for nested_row in value.vars.body -%}

@@ -14,6 +14,8 @@ use MichaelKaefer\Table\TableView;
 use MichaelKaefer\Table\Test\TableIntegrationTestCase;
 use MichaelKaefer\Table\Tests\Fixture\Event;
 use MichaelKaefer\Table\Tests\Fixture\EventRegistration;
+use MichaelKaefer\Table\Tests\Fixture\MenuItem;
+use MichaelKaefer\Table\Tests\Fixture\MenuLink;
 use MichaelKaefer\Table\Tests\Fixture\Person;
 use MichaelKaefer\Table\Tests\Fixture\PersonCountry;
 use MichaelKaefer\Table\Tests\Fixture\PersonCountryTag;
@@ -78,6 +80,16 @@ final class ConsoleRendererTest extends TableIntegrationTestCase
                 ])),
             ],
             "foo, <bar> \n",
+        ];
+        yield 'tree' => [
+            ['[menu]', ColumnType\TreeType::class, ['children' => 'items']],
+            [
+                ['menu' => [
+                    new MenuItem('home'),
+                    new MenuItem('about', [new MenuItem('team'), new MenuItem('jobs', [new MenuLink('developer')])]),
+                ]],
+            ],
+            "home, about (team, jobs (developer)) \n",
         ];
     }
 

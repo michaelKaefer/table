@@ -87,6 +87,9 @@ final class MichaelKaeferTableBundle extends AbstractBundle
             ->set(ColumnType\TextType::class)
                 ->tag('table.column_type')
 
+            ->set(ColumnType\TreeType::class)
+                ->tag('table.column_type')
+
             ->set(Guesser\PropertyTypeGuesser::class)
                 ->tag('table.column_type_guesser')
 

@@ -115,6 +115,28 @@
     ,&nbsp;
 {%- endblock collection_separator -%}
 
+{%- block tree_cell -%}
+    {%- with { cells: value, depth: 0 } only -%}{{- block('tree_list') -}}{%- endwith -%}
+{%- endblock tree_cell -%}
+
+{#- A level of a TreeType cell, rendered again for the children of each entry. -#}
+{%- block tree_list -%}
+    <ul{% with { attr: attr|default({}) } %}{{ block('attributes') }}{% endwith %}>
+        {%- for cell in cells -%}
+            <li>
+                {{- block('tree_item') -}}
+                {%- if cell.vars.tree_children is not empty -%}
+                    {%- with { cells: cell.vars.tree_children, depth: depth + 1 } only -%}{{- block('tree_list') -}}{%- endwith -%}
+                {%- endif -%}
+            </li>
+        {%- endfor -%}
+    </ul>
+{%- endblock tree_list -%}
+
+{%- block tree_item -%}
+    {{- block('cell_content') -}}
+{%- endblock tree_item -%}
+
 {%- block table_cell -%}
     {% with value.vars %}{{- block('table') -}}{% endwith %}
 {%- endblock table_cell -%}
