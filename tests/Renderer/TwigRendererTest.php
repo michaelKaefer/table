@@ -21,7 +21,9 @@ use MichaelKaefer\Table\Tests\Fixture\RoomDesk;
 use MichaelKaefer\Table\Tests\Fixture\RoomDeskScreen;
 use MichaelKaefer\Table\Tests\Fixture\TableType\EventRegistrationsTableType;
 use MichaelKaefer\Table\Tests\Fixture\TableType\LinkTableTypeExtension;
+use MichaelKaefer\Table\Tests\Fixture\TableType\PersonTableType;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -245,7 +247,7 @@ final class TwigRendererTest extends TableIntegrationTestCase
             '<td>screen1,&nbsp;screen2,&nbsp;screen3,&nbsp;screen4</td>',
         ];
         yield 'nested table' => [
-            ['registrations', ColumnType\TableType::class, ['table_type' => EventRegistrationsTableType::class]],
+            ['registrations', ColumnType\NestedTableType::class, ['table_type' => EventRegistrationsTableType::class]],
             [
                 new Event(registrations: [
                     new EventRegistration(1, 'registration1'),
@@ -367,7 +369,7 @@ final class TwigRendererTest extends TableIntegrationTestCase
     public function testEmptyMessageOfNestedTable(): void
     {
         $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
-            ->add('[children]', ColumnType\TableType::class, ['table_type' => EventRegistrationsTableType::class, 'table_options' => ['head' => false, 'empty_message' => 'none']])
+            ->add('[children]', ColumnType\NestedTableType::class, ['table_type' => EventRegistrationsTableType::class, 'table_options' => ['head' => false, 'empty_message' => 'none']])
             ->getTable();
 
         $this->assertTable(
@@ -382,7 +384,7 @@ final class TwigRendererTest extends TableIntegrationTestCase
         $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
             ->add('[name]', ColumnType\TextType::class, ['empty_value' => '-'])
             ->add('[tags]', ColumnType\CollectionType::class)
-            ->add('[children]', ColumnType\TableType::class, ['table_type' => EventRegistrationsTableType::class, 'empty_value' => 'none'])
+            ->add('[children]', ColumnType\NestedTableType::class, ['table_type' => EventRegistrationsTableType::class, 'empty_value' => 'none'])
             ->getTable();
 
         // The block of the column type is not used: the span of text_cell in custom_theme.html.twig is missing
@@ -494,6 +496,95 @@ final class TwigRendererTest extends TableIntegrationTestCase
         $this->assertTable($expected, $table, [new Person(name: 'foo')]);
     }
 
+    /**
+     * @param array<int, string> $themes
+     */
+    #[DataProvider('nestedTableThemes')]
+    public function testHeadAndFootOfTableWithNestedTable(array $themes, string $tableAttr): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, [
+            'head_attr' => ['class' => 'head_attr'],
+            'foot' => true,
+            'foot_attr' => ['class' => 'foot_attr'],
+        ])
+            ->add('[name]', ColumnType\TextType::class, ['label' => 'Team'])
+            ->add('[members]', ColumnType\NestedTableType::class, [
+                'label' => 'Members',
+                'label_attr' => ['class' => 'label_attr'],
+                'table_type' => PersonTableType::class,
+                'table_options' => ['foot' => true],
+            ])
+            ->getTable();
+
+        $expected = <<<HTML
+            <table$tableAttr>
+                <thead class="head_attr">
+                    <tr>
+                        <th>Team</th>
+                        <th class="label_attr">Members</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>foo</td>
+                        <td>
+                            <table$tableAttr>
+                                <thead>
+                                    <tr>
+                                        <th>id</th>
+                                        <th>name</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1</td>
+                                        <td>person1</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th>id</th>
+                                        <th>name</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="foot_attr">
+                    <tr>
+                        <th>Team</th>
+                        <th class="label_attr">Members</th>
+                    </tr>
+                </tfoot>
+            </table>
+            HTML;
+
+        $this->assertTable($expected, $table, [['name' => 'foo', 'members' => [new Person(1, 'person1')]]], $themes);
+    }
+
+    public static function nestedTableThemes(): \Generator
+    {
+        yield 'table' => [['table.html.twig'], ''];
+        yield 'bootstrap 5' => [['bootstrap_5.html.twig'], ' class="table"'];
+        yield 'bootstrap 6' => [['bootstrap_6.html.twig'], ' class="table"'];
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedTableType(): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
+            ->add('[members]', ColumnType\TableType::class, ['table_type' => PersonTableType::class, 'table_options' => ['head' => false]])
+            ->getTable();
+        $rows = [['members' => [new Person(1, 'person1')]]];
+
+        $expected = '<table><tbody><tr><td><table><tbody><tr><td>1</td><td>person1</td></tr></tbody></table></td></tr></tbody></table>';
+
+        $this->assertTable($expected, $table, $rows);
+        $this->assertTable($expected, $table, $rows, ['custom_theme_with_nested_table_cell_block.html.twig', 'table.html.twig']);
+        $this->assertTable('<table><tbody><tr><td><div>1</div></td></tr></tbody></table>', $table, $rows, ['custom_theme_with_table_cell_block.html.twig', 'table.html.twig']);
+    }
+
     public function testFirstThemeDefiningABlockWins(): void
     {
         $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
@@ -502,6 +593,34 @@ final class TwigRendererTest extends TableIntegrationTestCase
 
         $this->assertTable('<table><tbody><tr><td><span>foo</span></td></tr></tbody></table>', $table, [new Person(name: 'foo')], ['custom_theme.html.twig', 'table.html.twig']);
         $this->assertTable('<table><tbody><tr><td>foo</td></tr></tbody></table>', $table, [new Person(name: 'foo')], ['table.html.twig', 'custom_theme.html.twig']);
+    }
+
+    public function testTableCellBlockAppliesToNestedTableType(): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
+            ->add('[members]', ColumnType\NestedTableType::class, ['table_type' => PersonTableType::class, 'table_options' => ['head' => false]])
+            ->getTable();
+
+        $this->assertTable(
+            '<table><tbody><tr><td><div>1</div></td></tr></tbody></table>',
+            $table,
+            [['members' => [new Person(1, 'person1')]]],
+            ['custom_theme_with_table_cell_block.html.twig', 'table.html.twig'],
+        );
+    }
+
+    public function testNestedTableCellBlockCanRenderTableCellBlock(): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
+            ->add('[members]', ColumnType\NestedTableType::class, ['table_type' => PersonTableType::class, 'table_options' => ['head' => false]])
+            ->getTable();
+
+        $this->assertTable(
+            '<table><tbody><tr><td><div><table><tbody><tr><td>1</td><td>person1</td></tr></tbody></table></div></td></tr></tbody></table>',
+            $table,
+            [['members' => [new Person(1, 'person1')]]],
+            ['custom_theme_with_nested_table_cell_block.html.twig', 'table.html.twig'],
+        );
     }
 
     public function testThemeBlockOfParentBlockPrefix(): void

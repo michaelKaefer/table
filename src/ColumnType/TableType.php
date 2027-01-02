@@ -8,8 +8,16 @@ use MichaelKaefer\Table\Exception\UnexpectedTypeException;
 use MichaelKaefer\Table\TableView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @deprecated since michaelkaefer/table 1.4, use NestedTableType instead
+ */
 final class TableType extends AbstractColumnType
 {
+    public function __construct()
+    {
+        trigger_deprecation('michaelkaefer/table', '1.4', 'The column type "%s" is deprecated, use "%s" instead.', self::class, NestedTableType::class);
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver
