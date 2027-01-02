@@ -23,6 +23,7 @@ use MichaelKaefer\Table\Tests\Fixture\TableType\EventRegistrationsTableType;
 use MichaelKaefer\Table\Tests\Fixture\TableType\LinkTableTypeExtension;
 use MichaelKaefer\Table\Tests\Fixture\TableType\PersonTableType;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -567,6 +568,21 @@ final class TwigRendererTest extends TableIntegrationTestCase
         yield 'table' => [['table.html.twig'], ''];
         yield 'bootstrap 5' => [['bootstrap_5.html.twig'], ' class="table"'];
         yield 'bootstrap 6' => [['bootstrap_6.html.twig'], ' class="table"'];
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedTableType(): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
+            ->add('[members]', ColumnType\TableType::class, ['table_type' => PersonTableType::class, 'table_options' => ['head' => false]])
+            ->getTable();
+        $rows = [['members' => [new Person(1, 'person1')]]];
+
+        $expected = '<table><tbody><tr><td><table><tbody><tr><td>1</td><td>person1</td></tr></tbody></table></td></tr></tbody></table>';
+
+        $this->assertTable($expected, $table, $rows);
+        $this->assertTable($expected, $table, $rows, ['custom_theme_with_nested_table_cell_block.html.twig', 'table.html.twig']);
+        $this->assertTable('<table><tbody><tr><td><div>1</div></td></tr></tbody></table>', $table, $rows, ['custom_theme_with_table_cell_block.html.twig', 'table.html.twig']);
     }
 
     public function testFirstThemeDefiningABlockWins(): void

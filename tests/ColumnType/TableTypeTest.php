@@ -8,8 +8,10 @@ use MichaelKaefer\Table\TableView;
 use MichaelKaefer\Table\Tests\BaseColumnTypeTestCase;
 use MichaelKaefer\Table\Tests\Fixture\EventRegistration;
 use MichaelKaefer\Table\Tests\Fixture\TableType\EventRegistrationsTableType;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 
+#[IgnoreDeprecations]
 final class TableTypeTest extends BaseColumnTypeTestCase
 {
     public const string TESTED_TYPE = TableType::class;
@@ -28,6 +30,13 @@ final class TableTypeTest extends BaseColumnTypeTestCase
     protected function getTestOptions(): array
     {
         return ['table_type' => EventRegistrationsTableType::class];
+    }
+
+    public function testDeprecation(): void
+    {
+        $this->expectUserDeprecationMessage('Since michaelkaefer/table 1.4: The column type "MichaelKaefer\Table\ColumnType\TableType" is deprecated, use "MichaelKaefer\Table\ColumnType\NestedTableType" instead.');
+
+        $this->createCellView(self::TESTED_TYPE, [], $this->getTestOptions());
     }
 
     public function testBlockPrefixes(): void

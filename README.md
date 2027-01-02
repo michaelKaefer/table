@@ -542,6 +542,13 @@ $builder->add('books', NestedTableType::class, [
 ]);
 ```
 
+The column type `MichaelKaefer\Table\ColumnType\TableType` is deprecated since version 1.4, as it breaks the head and
+foot of the outer table. Use `NestedTableType` instead, the options are the same:
+
+- Themes: overrides of the block `table_cell` also apply to `NestedTableType`. Override `nested_table_cell` to change
+  only the new type.
+- Column types and column type extensions: change those based on `TableType` to `NestedTableType`.
+
 ### Empty cells
 
 If the data of a body cell is `null` (after the `data` and `transformer` options), the column type does not

@@ -19,6 +19,7 @@ use MichaelKaefer\Table\Tests\Fixture\TableType\EventRegistrationsTableType;
 use MichaelKaefer\Table\Tests\Fixture\TableType\PersonTableType;
 use MichaelKaefer\Table\Twig\TableExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Component\PropertyAccess\PropertyPath;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -241,6 +242,16 @@ final class TwigRendererMarkdownTest extends TableIntegrationTestCase
         $this->assertMarkdown($expected, $table, [
             ['name' => 'foo', 'members' => [new Person(1, 'person1'), new Person(2, 'person2')]],
         ]);
+    }
+
+    #[IgnoreDeprecations]
+    public function testDeprecatedTableType(): void
+    {
+        $table = $this->tableFactory->createBuilder(TableType::class, ['head' => false])
+            ->add('[members]', ColumnType\TableType::class, ['table_type' => PersonTableType::class])
+            ->getTable();
+
+        $this->assertMarkdown("|   |\n| --- |\n| 1, person1; 2, person2 |\n", $table, [['members' => [new Person(1, 'person1'), new Person(2, 'person2')]]]);
     }
 
     public function testWithoutHeadAndEmptyBodyRendersNothing(): void
