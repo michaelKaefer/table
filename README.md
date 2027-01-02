@@ -25,6 +25,7 @@ The package provides neither sorting, filtering nor pagination. You can handle t
   - [Type guessing](#type-guessing)
   - [Booleans](#booleans)
   - [Collections](#collections)
+  - [Trees](#trees)
   - [Formatting dates](#formatting-dates)
   - [Enums](#enums)
   - [Formatting numbers](#formatting-numbers)
@@ -354,6 +355,7 @@ Available column types are:
 - `NumberType` - numbers, see [Formatting numbers](#formatting-numbers)
 - `TableType` - a table in a column, see [Nested tables](#nested-tables)
 - `TextType` - values rendered unchanged, e.g. strings and ints
+- `TreeType` - nodes and their children as a nested list, e.g. the items of a menu, see [Trees](#trees)
 
 ### Column options
 
@@ -444,6 +446,24 @@ $builder->add('publishedAt', CollectionType::class, [
 ```
 
 The separator is the block `collection_separator`, which you can override in your theme.
+
+### Trees
+
+`TreeType` renders an iterable of nodes and their children as a nested list in one column. Each node is
+rendered with the `entry_type` (default `TextType`) and its `entry_options`, like the entries of a `CollectionType`.
+The required `children` option can be a property path or a closure.
+
+```php
+// A group has the property "items", a link has not and is a leaf
+$builder->add('items', TreeType::class, [
+    'children' => 'items',
+    'entry_type' => MenuItemType::class,
+]);
+
+$builder->add('items', TreeType::class, [
+    'children' => static fn (MenuItem $item): ?iterable => $item instanceof MenuGroup ? $item->getItems() : null,
+]);
+```
 
 ### Formatting dates
 
@@ -627,6 +647,8 @@ A table is rendered with these blocks:
 | `{prefix}_cell`, `{prefix}_head`, `{prefix}_foot` | The content of a body, head or foot cell of a column type   |
 | `empty_cell`                                    | The content of body cells whose data is `null`                |
 | `collection_separator`                          | The separator between the entries of a `CollectionType` cell  |
+| `tree_list`                                     | A level of a `TreeType` cell as `<ul>`, see [Trees](#trees)   |
+| `tree_item`                                     | A node of a `TreeType` cell, without its children             |
 | `attributes`                                    | The HTML attributes of the `attr` variable                    |
 
 The block prefix of a column type is its short class name without the suffix `Type` in snake case, e.g.
@@ -812,6 +834,9 @@ final class LinkType extends AbstractColumnType
     }
 }
 ```
+
+The `CellContext` passed to `transformData()` builds nested views with `createCellViews()` and `createTableView()`,
+and reads a property path with the accessor of the table factory with `getValue()`.
 
 Use it:
 

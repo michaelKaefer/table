@@ -106,10 +106,28 @@ final readonly class ConsoleRenderer implements RendererInterface
             null === $value => '',
             // The formatter already unescaped the nested table's values
             $value instanceof TableView => OutputFormatter::escape(\rtrim($this->render($value), "\n")),
-            \is_array($value) => \implode(', ', \array_map(fn (mixed $entry): string => $entry instanceof CellView ? $this->content($entry) : throw self::unexpectedType($entry), $value)),
+            \is_array($value) => $this->entries($value),
             \is_scalar($value) || $value instanceof \Stringable => OutputFormatter::escape((string) $value),
             default => throw self::unexpectedType($value),
         };
+    }
+
+    /**
+     * The entries of a collection, each followed by its children in parentheses (e.g. of a TreeType cell).
+     *
+     * @param array<mixed> $entries
+     */
+    private function entries(array $entries): string
+    {
+        return \implode(', ', \array_map(function (mixed $entry): string {
+            if (!$entry instanceof CellView) {
+                throw self::unexpectedType($entry);
+            }
+
+            $children = $entry->vars['tree_children'] ?? [];
+
+            return $this->content($entry).(\is_array($children) && [] !== $children ? ' ('.$this->entries($children).')' : '');
+        }, $entries));
     }
 
     private static function unexpectedType(mixed $value): UnexpectedTypeException

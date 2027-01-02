@@ -84,6 +84,15 @@ final readonly class CellViewFactory
         return $cellView;
     }
 
+    public function getValue(mixed $objectOrArray, PropertyPathInterface $propertyPath): mixed
+    {
+        if (!\is_object($objectOrArray) && !\is_array($objectOrArray)) {
+            return null;
+        }
+
+        return $this->accessor->isReadable($objectOrArray, $propertyPath, null) ? $this->accessor->getValue($objectOrArray, $propertyPath, null) : null;
+    }
+
     public function createHeadCell(ResolvedColumn $column): CellView
     {
         return $this->createLabelCell($column, 'head', 'buildHeadView');

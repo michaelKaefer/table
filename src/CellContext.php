@@ -2,6 +2,8 @@
 
 namespace MichaelKaefer\Table;
 
+use Symfony\Component\PropertyAccess\PropertyPathInterface;
+
 /**
  * Allows column types to build nested views at runtime to prevent circular
  * dependencies which would appear if the factories would be injected via the
@@ -44,5 +46,15 @@ final readonly class CellContext
         }
 
         return $cellViews;
+    }
+
+    /**
+     * Reads a property path with the accessor of the table factory, e.g. the children of a node of TreeType.
+     *
+     * @return mixed Null if the value is neither an object nor an array or the property path is not readable
+     */
+    public function getValue(mixed $objectOrArray, PropertyPathInterface $propertyPath): mixed
+    {
+        return $this->cellViewFactory->getValue($objectOrArray, $propertyPath);
     }
 }

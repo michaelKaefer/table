@@ -4,3 +4,9 @@
     {%- set attr = (attr|default({}))|merge({class: ((attr.class|default('')) ~ ' table')|trim}) -%}
     {{- parent() -}}
 {%- endblock table -%}
+
+{#- Nested levels are indented, as list-unstyled removes the padding of the list. -#}
+{%- block tree_list -%}
+    {%- set attr = (attr|default({}))|merge({class: ((attr.class|default('')) ~ ' list-unstyled mb-0' ~ (depth > 0 ? ' ps-3' : ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock tree_list -%}
